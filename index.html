@@ -1,81 +1,88 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>USA road trip planner</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#ff8a5c">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Pacifico&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f7f2e8,#0e171b);--ink:light-dark(#1b2225,#eef0ea);--mute:light-dark(#5b6667,#9db0ab);--card:light-dark(#fffdf7,#152328);--bd:light-dark(#e2d7bf,#294044);--red:#df3f28;--gem:light-dark(#0f7d66,#3fcaa5);--ico:light-dark(#6f6a5e,#a7a08f);--fly:light-dark(#3b5bbf,#8ea8ff);--warn:#b35a00}
+:root{color-scheme:light;--bg:#fff8ee;--ink:#22313a;--mute:#5f6d72;--card:#ffffff;--bd:#f0e0c8;--coral:#ff5a36;--sun:#ffb627;--sea:#12a39a;--sky:#4aa8e0;--fly:#2f6fde;--warn:#d9480f}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Overpass,system-ui,sans-serif;display:flex;flex-direction:column}
 button,select,input,textarea{font:inherit;color:inherit}
-button,.btn{cursor:pointer;border:1px solid var(--bd);background:var(--card);border-radius:8px;min-height:34px;padding:4px 12px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button,.btn{cursor:pointer;border:1px solid var(--bd);background:var(--card);border-radius:10px;min-height:34px;padding:4px 12px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 button:hover,.btn:hover{border-color:var(--ink)}
-.pri{background:var(--red);color:#fff;border-color:var(--red)}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.pri{background:var(--coral);color:#fff;border-color:var(--coral)}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 a{color:inherit}
-header{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;padding:12px 20px;background:var(--red);color:#fff}
-h1{font-size:clamp(24px,3vw,34px);line-height:1.05;margin:0;font-weight:800}
-header p{margin:2px 0 0;opacity:.9;font-size:14px}
-#stats{display:flex;flex-wrap:wrap;gap:4px 22px;margin-left:auto}
-#stats div{display:grid}#stats b{font-size:24px;line-height:1.1;font-weight:800}#stats span{font-size:12px;opacity:.9}
-#budget{flex-basis:100%;display:flex;gap:12px;align-items:center;font-size:13px}
-#track{flex:1;position:relative;height:10px;border-radius:6px;background:rgb(255 255 255/.25)}
-#fill{position:absolute;inset:0 auto 0 0;border-radius:6px;background:#fff;transition:width .3s}
-#track i{position:absolute;top:-4px;bottom:-4px;width:2px;background:#1b2225}
-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:0}
+header{position:relative;display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;padding:14px 22px 26px;color:#22313a;overflow:hidden;
+ background:linear-gradient(115deg,#ff7e5f 0%,#ffa06b 28%,#ffd36e 55%,#bfe7d9 78%,#7cc8ee 100%)}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 22' preserveAspectRatio='none'%3E%3Cpath d='M0 12 Q15 2 30 12 T60 12 T90 12 T120 12 V22 H0Z' fill='%23fff8ee'/%3E%3C/svg%3E") repeat-x;background-size:120px 22px}
+.sun{position:absolute;right:-40px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,#fff6c8 0%,#ffe27a 45%,rgba(255,226,122,0) 70%);pointer-events:none}
+.brand{display:flex;gap:14px;align-items:center;z-index:1}
+.brand svg{flex:none}
+h1{font:400 clamp(28px,3.6vw,40px)/1.05 Pacifico,cursive;margin:0;color:#fff;text-shadow:0 2px 0 rgb(200 70 30/.35)}
+header p{margin:2px 0 0;font-size:14px;font-weight:600;color:#5a2a12}
+#stats{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;z-index:1}
+#stats div{display:grid;background:rgb(255 255 255/.72);border-radius:14px;padding:6px 14px;min-width:92px;backdrop-filter:blur(4px)}
+#stats b{font-size:22px;line-height:1.1;font-weight:800}#stats span{font-size:12px;color:var(--mute)}
+#budget{flex-basis:100%;display:flex;gap:12px;align-items:center;font-size:13px;font-weight:600;z-index:1}
+#track{flex:1;position:relative;height:10px;border-radius:6px;background:rgb(255 255 255/.5)}
+#fill{position:absolute;inset:0 auto 0 0;border-radius:6px;background:linear-gradient(90deg,#12a39a,#4aa8e0);transition:width .3s}
+#track i{position:absolute;top:-4px;bottom:-4px;width:2px;background:#22313a}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 430px;min-height:0}
 #mapw{position:relative;min-height:0}
-#map{position:absolute;inset:0;z-index:0}
-#tools{position:absolute;z-index:500;top:10px;left:56px;right:60px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+#map{position:absolute;inset:0}
+#tools{position:absolute;z-index:3;top:10px;left:10px;right:56px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
 #tools>*{pointer-events:auto}
-#tools button.on{background:var(--ink);color:var(--bg)}
-#tools label{display:flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:4px 10px;font-size:13px}
-#sbox{position:relative;width:min(300px,100%)}
-#q{width:100%;padding:6px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--card);font-size:16px}
-#res{position:absolute;top:100%;left:0;right:0;margin-top:4px;background:var(--card);border:1px solid var(--bd);border-radius:8px;overflow:hidden;box-shadow:0 8px 24px rgb(0 0 0/.2)}
+#tools button{box-shadow:0 1px 4px rgb(0 0 0/.15)}
+#tools button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#tools label{display:flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:4px 10px;font-size:13px}
+#sbox{position:relative;width:min(280px,100%)}
+#q{width:100%;padding:6px 10px;border:1px solid var(--bd);border-radius:10px;background:var(--card);font-size:16px;box-shadow:0 1px 4px rgb(0 0 0/.15)}
+#res{position:absolute;top:100%;left:0;right:0;margin-top:4px;background:var(--card);border:1px solid var(--bd);border-radius:10px;overflow:hidden;box-shadow:0 8px 24px rgb(0 0 0/.2)}
 #res button{display:block;width:100%;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--bd);font-size:14px}
 #res button small{color:var(--mute)}
 .sw{width:10px;height:10px;border-radius:50%;display:inline-block}
-#status{position:absolute;z-index:500;left:10px;bottom:24px;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:4px 10px;font-size:13px;color:var(--mute)}
+#status{position:absolute;z-index:3;left:10px;bottom:34px;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:4px 10px;font-size:13px;color:var(--mute)}
 #status:empty{display:none}
-.nic{display:grid!important;place-items:center;border-radius:50%;background:var(--red);color:#fff;font:800 12px Overpass,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px rgb(0 0 0/.4)}
-.nic.on{background:#1b2225;transform:scale(1.25)}
-.lbl{background:var(--card);color:var(--ink);border:0;box-shadow:0 1px 3px rgb(0 0 0/.3);font:600 12px Overpass,sans-serif;padding:1px 6px;display:none}
-.lbl::before{display:none}
-.showlbl .lbl{display:block}
-.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink);border-radius:12px;padding:0;overflow:hidden}
-.leaflet-popup-tip{background:var(--card)}
-.leaflet-popup-content{margin:0;width:300px!important;font:14px/1.45 Overpass,sans-serif}
+.nic{display:flex;align-items:center;gap:6px;cursor:pointer}
+.nic b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--coral);color:#fff;font:800 12px Overpass,sans-serif;border:2px solid #fff;box-shadow:0 2px 6px rgb(0 0 0/.35)}
+.nic.on b{background:var(--sea);transform:scale(1.25)}
+.nic span{display:none;background:#fff;border-radius:6px;padding:0 6px;font:600 12px Overpass,sans-serif;box-shadow:0 1px 3px rgb(0 0 0/.3);white-space:nowrap}
+.lbls .nic span,.nic.on span{display:block}
+.maplibregl-popup-content{padding:0;border-radius:14px;overflow:hidden;width:300px;font:14px/1.45 Overpass,sans-serif;box-shadow:0 10px 30px rgb(0 0 0/.25)}
+.maplibregl-popup-close-button{z-index:2;font-size:20px;width:30px;height:30px;color:#fff;text-shadow:0 1px 3px #000}
+.tipp .maplibregl-popup-content{width:auto;padding:3px 8px;font-weight:600}
 .pp .ph{height:170px;background:var(--bd)}.pp .ph img{display:block;width:100%;height:170px;object-fit:cover}
 .pp .ph a{position:relative;display:block}.pp .ph small{position:absolute;right:6px;bottom:4px;color:#fff;font-size:11px;text-shadow:0 1px 2px #000}
 .pp .pb{padding:10px 12px 12px}
 .pp h3{margin:0 0 2px;font-size:18px;line-height:1.2}
 .pp p{margin:6px 0}
-.pp input{width:100%;font-size:16px;padding:6px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);margin:4px 0 8px}
+.pp input{width:100%;font-size:16px;padding:6px 8px;border:1px solid var(--bd);border-radius:8px;margin:4px 0 8px}
 .lk{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;margin:6px 0}
 .lk a{font-weight:600;color:var(--fly)}
 .near{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px 0}
 .near a{display:block;font-size:11px;line-height:1.2;text-decoration:none;color:var(--mute)}
 .near img{width:100%;height:58px;object-fit:cover;border-radius:6px;display:block;margin-bottom:2px}
 .near small{grid-column:1/-1;color:var(--mute)}
-.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:20px;padding:1px 8px;color:#fff}.tag.gem{background:var(--gem)}.tag.icon{background:var(--ico)}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:20px;padding:1px 8px;color:#fff}.tag.gem{background:var(--sea)}.tag.icon{background:#8a8275}
 .row{display:flex;gap:6px;flex-wrap:wrap}
-aside{display:flex;flex-direction:column;border-left:1px solid var(--bd);min-height:0}
+aside{display:flex;flex-direction:column;border-left:1px solid var(--bd);min-height:0;background:var(--bg)}
 #tabs{display:flex;border-bottom:1px solid var(--bd)}
-#tabs button{flex:1;border:0;border-radius:0;border-bottom:3px solid transparent;background:none;font-weight:600;min-height:44px}
-#tabs button.on{border-bottom-color:var(--red)}
+#tabs button{flex:1;border:0;border-radius:0;border-bottom:3px solid transparent;background:none;font-weight:700;min-height:44px;padding:4px 6px}
+#tabs button.on{border-bottom-color:var(--coral);color:var(--coral)}
 .pane{overflow:auto;padding:12px 16px 30px;flex:1}
 .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
 .bar label{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}
-.bar input{font-size:16px;padding:3px 6px;border:1px solid var(--bd);border-radius:8px;background:var(--card);width:auto}
+.bar input{font-size:16px;padding:3px 6px;border:1px solid var(--bd);border-radius:8px;background:var(--card)}
 ol{list-style:none;margin:0;padding:0}
-.stop{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;cursor:pointer}
-.stop.on{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.stop{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px 10px;cursor:pointer}
+.stop.on{border-color:var(--sea);box-shadow:0 0 0 1px var(--sea)}
 .top{display:flex;gap:10px;align-items:center}
-.th{flex:none;width:54px;height:54px;border-radius:8px;object-fit:cover;background:var(--bd);position:relative}
-.th+.num{position:absolute}
 .tw{position:relative;flex:none}
-.num{position:absolute;left:-6px;top:-6px;width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:800;border:2px solid var(--card)}
+.th{width:54px;height:54px;border-radius:10px;object-fit:cover;background:var(--bd);display:block}
+.num{position:absolute;left:-6px;top:-6px;width:22px;height:22px;border-radius:50%;background:var(--coral);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:800;border:2px solid var(--card)}
 .num.eu{background:var(--fly)}
 .nm{flex:1}.nm b{display:block;line-height:1.2}.nm small{color:var(--mute);font-size:12px}
 .ctl{display:flex;gap:3px}.ctl button,.nights button{min-height:30px;min-width:30px;padding:0 7px}
@@ -83,21 +90,34 @@ ol{list-style:none;margin:0;padding:0}
 .nights span{min-width:62px;text-align:center}
 .flag{font-style:normal;font-size:11px;font-weight:600;color:#fff;background:var(--warn);border-radius:20px;padding:1px 8px}
 .note{margin:6px 0 0;font-size:13px;color:var(--mute)}
-.leg{display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap;padding:5px 0 5px 14px;margin-left:20px;border-left:3px solid var(--red);font-size:13px;color:var(--mute)}
-.leg.flight{border-left:3px dashed var(--fly)}.leg.ferry{border-left:3px dotted var(--gem)}
+.leg{display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap;padding:5px 0 5px 14px;margin-left:20px;border-left:3px solid var(--coral);font-size:13px;color:var(--mute)}
+.leg.flight{border-left:3px dashed var(--fly)}.leg.ferry{border-left:3px dotted var(--sea)}
 .leg select{font-size:13px;padding:2px 4px;border:1px solid var(--bd);border-radius:6px;background:var(--card)}
 .leg a{color:var(--fly);font-weight:600}
-.real{color:var(--gem);font-weight:600}
+.real{color:var(--sea);font-weight:600}
+.dg{margin-bottom:18px}
+.dh{display:flex;gap:10px;align-items:center;margin-bottom:6px;cursor:pointer}
+.dh img{width:64px;height:48px;border-radius:8px;object-fit:cover;background:var(--bd)}
+.dh b{font-size:17px;line-height:1.2;display:block}.dh small{color:var(--mute)}
+.day{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 12px;margin:6px 0 6px 12px;border-left:4px solid var(--sun)}
+.day.trav{border-left-color:var(--coral)}.day.fly{border-left-color:var(--fly)}
+.day h4{margin:0;font-size:14px}.day h4 span{color:var(--mute);font-weight:400}
+.day ul{margin:4px 0;padding-left:18px;font-size:14px}.day li{margin:2px 0}
+.day li a{color:var(--fly);font-weight:600}
+.day textarea{width:100%;min-height:34px;height:34px;font:13px/1.4 Overpass,sans-serif;border:1px dashed var(--bd);border-radius:8px;padding:6px 8px;resize:vertical;background:var(--bg)}
 table{width:100%;border-collapse:collapse;font-size:14px}td{padding:6px 4px;border-bottom:1px solid var(--bd);vertical-align:top}td:last-child{text-align:right;white-space:nowrap;font-weight:600}
 td small{color:var(--mute);display:block}
 tr.tot td{font-size:17px;font-weight:800;border-bottom:0}
 .pane h3{margin:16px 0 6px;font-size:16px}.pane p{margin:6px 0}
-.pane .hint{font-size:13px;color:var(--mute)}
-textarea{width:100%;height:130px;font:12px/1.4 ui-monospace,monospace;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px}
-@media(max-width:900px){body{display:block}main{grid-template-columns:1fr}#mapw{height:62vh}aside{border-left:0}#stats{margin-left:0}#tools{left:10px;top:70px}}
+.hint{font-size:13px;color:var(--mute)}
+#ta{width:100%;height:130px;font:12px/1.4 ui-monospace,monospace;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px}
+@media(max-width:900px){body{display:block}main{grid-template-columns:1fr}#mapw{height:64vh}aside{border-left:0}#stats{margin-left:0}#stats div{min-width:0;padding:4px 10px}#stats b{font-size:18px}.pane{overflow:visible}}
+@media print{body{display:block}header::after,.sun,#mapw,#tabs,#route,#cost,#exp,#budget{display:none!important}main{display:block}#days{display:block!important;overflow:visible}.day{break-inside:avoid}}
 </style></head><body>
 <header id=hd>
- <div><h1>Our USA road trip</h1><p>New England by the sea, then the big loop out West</p></div>
+ <div class=sun></div>
+ <div class=brand><svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="22" fill="#fff" opacity=".85"/><path d="M8 30h30l-3-7H11z" fill="#ff5a36"/><rect x="13" y="16" width="16" height="8" rx="3" fill="#12a39a"/><circle cx="14" cy="31" r="3.4" fill="#22313a"/><circle cx="32" cy="31" r="3.4" fill="#22313a"/><path d="M30 14l6 3" stroke="#2f6fde" stroke-width="2" stroke-linecap="round"/></svg>
+ <div><h1>Our USA road trip</h1><p>Vienna → New England → the wild West → Vienna</p></div></div>
  <div id=stats></div>
  <div id=budget><div id=track><div id=fill></div><i style="left:75%"></i><i style="left:87.5%"></i></div><span id=btext></span></div>
 </header>
@@ -106,14 +126,15 @@ textarea{width:100%;height:130px;font:12px/1.4 ui-monospace,monospace;background
   <div id=map></div>
   <div id=tools>
    <div id=sbox><input id=q placeholder="Search any place in the US…" aria-label="Search places" autocomplete=off><div id=res hidden></div></div>
-   <button data-v=all class=on>Whole trip</button><button data-v=E>New England</button><button data-v=W>The West</button><button data-v=X>With Europe</button>
-   <label><input type=checkbox id=fgem checked><span class=sw style="background:var(--gem)"></span>Quiet spots</label>
-   <label><input type=checkbox id=fico checked><span class=sw style="background:var(--ico)"></span>Famous spots</label>
+   <button data-v=all class=on>Whole trip</button><button data-v=E>New England</button><button data-v=W>The West</button><button data-v=X>Globe</button>
+   <button id=b3d class=on title="Tilt the map and show mountains">3D</button><button id=bsat>Satellite</button><button id=btour>▶ Fly the route</button>
+   <label><input type=checkbox id=fgem checked><span class=sw style="background:var(--sea)"></span>Quiet spots</label>
+   <label><input type=checkbox id=fico checked><span class=sw style="background:#8a8275"></span>Famous spots</label>
   </div>
   <div id=status></div>
  </section>
  <aside>
-  <div id=tabs><button data-t=route class=on>Route</button><button data-t=cost>Costs</button><button data-t=exp>Take it along</button></div>
+  <div id=tabs><button data-t=route class=on>Route</button><button data-t=days>Day by day</button><button data-t=cost>Costs</button><button data-t=exp>Take it along</button></div>
   <div class=pane id=route>
    <div class=bar>
     <label>Start <input type=date id=start></label><label>People <input type=number id=pax min=1 max=9 style="width:56px"></label>
@@ -121,34 +142,37 @@ textarea{width:100%;height:130px;font:12px/1.4 ui-monospace,monospace;background
    </div>
    <ol id=list></ol>
   </div>
+  <div class=pane id=days hidden></div>
   <div class=pane id=cost hidden></div>
   <div class=pane id=exp hidden>
    <h3>Flights</h3>
-   <p class=hint>Booking the transatlantic part as one multi-city ticket (in to New York, out of LA) is usually cheaper than two one-ways.</p>
+   <p class=hint>Booking the transatlantic part as one multi-city ticket (Vienna to New York, then LA to Vienna) is usually cheaper than two one-ways.</p>
    <div class=row id=flinks></div>
    <h3>Open in Google Maps</h3>
    <p class=hint>Google Maps takes up to 10 stops per link, so each driving part is split into chunks. On your phone they open in the Google Maps app.</p>
    <div class=row id=glinks></div>
    <h3>Put it in an app on your phone</h3>
-   <div class=row><button id=kml class=pri>Download KML</button><button id=gpx>Download GPX</button></div>
+   <div class=row><button id=kml class=pri>Download KML</button><button id=gpx>Download GPX</button><button id=prt>Print day by day</button></div>
    <p class=hint><b>Google My Maps:</b> go to mymaps.google.com, then Create a new map, then Import, and pick the KML file. The map then shows up in the Google Maps app under Saved → Maps.<br><b>Organic Maps / OsmAnd (offline):</b> open the GPX file on your phone.</p>
    <h3>Backup and other devices</h3>
-   <p class=hint>Your plan is saved in this browser. Copy this text to move it, or paste a saved plan and press Load.</p>
+   <p class=hint>Your plan and day notes are saved in this browser. Copy this text to move them, or paste a saved plan and press Load.</p>
    <textarea id=ta aria-label="Plan data"></textarea>
    <div class=row style="margin-top:6px"><button id=tacopy>Copy</button><button id=taload>Load</button><span id=tamsg class=hint></span></div>
   </div>
  </aside>
 </main>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
 <script>
 {
+const BAKED={"40.713,-74.006,41.490,-71.313":{"km":290.6,"h":4.125,"p":"}qnwFdfubMV~AL_ElNyTSwCfHuGiJi{@_Ee|@iFmLe`@}Og^qDwZkNcM[{MvK{ZfFaS_JuW{EyeB{vAqRsVqkAyeAyJmAqUrGuLRwRcZqa@wVqXyd@gJ{BgMl@}F|IuBMlOyj@hFcLbFwCR_EeIyBa^kWo[s}@oe@{t@uu@y|@ci@{}HaEkQu[gp@uJaD}N|Cgg@fAmVbHs_@kEwe@~E_NkDqq@cm@kc@mC{w@aU_CgIvD{i@wHsU_Y}Oor@wWah@s]kRi^sj@mZs]g`@iV}^}Q_QyRcc@a|@}cAuw@w\\sc@k\\oWeJiHwJaLmg@aK_S{NwLgZyJgKkMwE_^xCq_AiAuUmOed@go@ohA_IeVqDm]pA{l@gD{RcoAwxAeh@{`@q~@shAuFaRyDgk@ol@qbCkIqOw]eX{JkRiu@s|CkB{^xBgaAsWmsAsOyi@iQu_@yQgqAqG{Jmo@gj@{HcPcC{Sh@sr@}Pwl@oEsk@eOow@}KsPafAip@cTcp@yo@wy@ma@{eAwJue@Eeo@oKkt@u\\w{Aod@cgAsD_Q}R}_FxP_}AaBs`@wMo`@gXmrAko@aw@md@it@sHazAig@}uBsRkXkNsGkZwFaUoUiKqSwSuz@w@uUzGyb@tBke@_Dgu@c\\kkA_e@}e@iGoVj@cStQyp@jDu\\vAgw@aDcXsa@qj@{Wki@co@ad@sIoLcOsx@_P_YoQ_OuHkNcPq_AiEqj@qG_Q}]w\\_Zqc@uhA_r@{\\gh@cJs^eBgb@dCi]rUwpAHaQsDcSil@oxAeq@ulAefAm_Bik@mxAoOuQa`@eUcIkMaj@gkBnC{jA`EwQiAmVkNhC}FcYw|@uu@oDk@_IdGiKyBXgz@po@yjAfNkHtEqXjEaGjC_[ld@y_C{j@}kHaQqx@gPukBxDkgAoTehD}AisFrOcdExXgfAxDyYtK_{JmTugCvBezArM}hAhCymBmHusBs@owAuE{e@}Tc}@eBwXjTqrBkFigB|HcxDwC{Zeg@qbCyg@wlA__@wrAco@qgAuPsdBaUc~@Km[|l@umFkj@{_EsMyk@sOcWgv@ca@mk@wcAkZ{a@ysAiaBoq@}i@sSm[qGmWXe`@pc@k{BjDy_@k@{lAcSs|Cno@c~CmDkbE|`@wuByV_kEmr@cxBuF}]~FurB}V}pAcAgUbR}_DqAe^wNonA}s@y}BmPgaA{L{^_v@eeAgwAibA{a@_g@yZas@ko@srCcZsx@uoAimBiWkp@_{AieBczAgcCsbAggCutByqDwyAwz@_bDkiAicBc_AiuByTmpAeB}GyDsCuPtVml@lDyAfKpE\\mApXcwAxBuz@bFe[|EwHxa@}ZdImTkHwyIfOuo@mBs]nE}RnCea@q@eUxGke@qFwhAkS_k@zDyES{L|J_Qvl@qi@`sAgUzd@qWtL}Nzq@}pA|XoAni@uPjFrB_@rHmEbAaDuJiEk}@~Wc_Cl@sVcCyX_Maf@}A{d@rZolDg@cgBhFwMpJiGjVmEvk@xAzRiLny@y{F{@uVyIyZyFaGaA`Ofr@eC`FmFbWcA_@aN"},"41.490,-71.313,41.653,-70.283":{"km":122.1,"h":1.842,"p":"cpf|FdhgrLqLtFsO|OamBlEw[}QcLkPlEuhAul@kOac@}Vei@_Lg_ArA}a@kF}x@i_@wOcM{Qk^mc@we@qf@qNks@}Ha|@am@mPgXajB_^o[kPix@_}@qYq}@_Eib@e@suAcS_h@iE}[pG{nAuEiZ_IeKosCkvBkQi\\y\\quAiOkLab@eHgDqCUmGtKiZrKm~@n@oaAnDm^bt@kiCz`AyoB|Kww@|Sc~J`@u~BjNmiCZoc@uPy{ClDodAcAwg@aXg}A_J}aC{WkfBoNswAsJgb@kP}^kfBkwBig@o]s{@k]oXcR{oBu`CsSsN_r@e[wUuRsm@wbAoWiYeb@cTg|@yKgWqIo{@cn@qFmObBmWbkBuyIhEyl@cA_]wFa^}t@ijB}i@y}B}Dm`AlLytAxNa\\~K_IdLiCbWtCfj@le@b\\lHbW{EndAyj@iNmJkPw`@cYuQ_d@we@cp@u`@cRmRyKqP_KiZ_Hwf@fZ_F`X{\\fcA}eChR}Tte@s]hVi`@~Muo@zDuxA~IobAxh@anB|JojA`Hi_@zeAa~Blm@s_AphAmqCbg@qeA|Zi~@lFea@Zgi@iOw_AUkd@d\\cs@dk@ygBbiAi{@cJqfAx@kF~gAc`@z@`B"},"41.653,-70.283,42.360,-71.059":{"km":114.8,"h":1.663,"p":"khf}Fx`~kL{@aBvFsF{PsAyM~Son@~SeDWjLppAofAbv@ap@xoBkd@z|@iDmB]qHpD}@bC`HhTb{AWfl@sGzc@mY~y@if@xcA}gAjrCwi@jz@}iAveCyFrYaLtnAqh@noB_JncA}DtzAwKlh@wVnb@kf@h^kTtWecAleCcRvH_SoBkaAZu_BpLyfDfsAgpDl`CkpCj}CqSbQe]vNkpDnz@ac@nTcr@rv@yRf_@ch@h{CeRfh@i]fi@{l@|[cc@~a@y^jk@oc@ph@mk@`dA_\\`YoRdHcu@lLgdAja@gh@`K{Yr@anAcDenBoPwoBfZu]jNynDhbC{Yx\\ajBf{Cct@lsBizBj}Ega@peAu\\loAqUniBm|@heDgSbd@kx@`iAib@bkAwLxv@gx@heDec@flCoJrTaRfM_j@lF_VbUmb@dWaKvWv@fm@{DlRiX~Rqc@lFyKhF_RrTqLfc@uHhLuj@|NemBpeA}SGax@ai@wToB_ZfGmp@lXu[l[iItDePOwe@sMoSjBg_@`S}o@`l@iX`Q}Jo@mn@sYql@eOcRcCK|BwF]s@vDcGsDiBAa@~CcCc@"},"42.360,-71.059,43.659,-70.257":{"km":171.6,"h":2.163,"p":"{jpaGhrupLbCb@y@nDuIzI{KkYqIlGeMh@sVfPuInUvC~BlETfBiFuEiPwd@ql@kaAm|@wc@kx@wJw@_ThRgLmAuK_R{Ewf@yG_KyFaCyI|As[~Y{MjBeK}Ac[{Tmi@{u@mGyDuO^_LtGyGpIoOvf@eIpEwVqOcg@_PcrBtNin@{L_oAyf@wcBiQoOuJyg@}x@gn@cd@kmBa}@wO_Ug[yIw{Aiw@cuAmWcj@ic@{U{IgTs@}SzDmrCv}Ak\\zHmTRmrAiKw|Ap@{yCiEkXuCuhLaxD_uD{uB_zBaaA_s@}Hk_BfHec@oB_UsKgpAwaAccDywAuo@{]cdD_g@o~De`B}|H}_Agl@wQo}DkbC{rDgnBmRcTidAyjBe\\kWkd@es@aKuGcu@kVcGgFqdAwsBqyBo}CebAi`AeNeSgwCu~H{N_VqQuOskCku@mcB{MizB{g@er@sImeDs_BgdIoa@cWmE_oT}}JkmFioDy|Au`Cq{@{v@kq@{S{q@}a@}tC}bEsqKyiLqfA{`AafCklCcKw^D{_AyMwdBku@wsCeHkM}KoIguAyd@aJ{HkFmNeEq[eOs]eTa`AuG_N~]ef@nGtM"},"43.659,-70.257,44.210,-69.065":{"km":130.4,"h":1.969,"p":"odniGb`ykLeI_Ps]rf@kPyHeTeDwNwIu\\E{a@iYiIlAsR~Pu[fF}xA_G}YyJyd@k_@ic@{g@im@mdAomAuq@yfAoaAiaDylBs_@qn@ww@mp@uoAuuAuXwjAgZef@wsCixCiz@ci@}eAyb@eVwRiOeVga@{hAcSk^km@oZeqA{Y{SwVa[cdBkaA_mE}BmXbCoe@tWukAtAon@gEgnB}R_KeHwVgI{lBbEqUxj@cnAjMqbAqJ{vAoi@}~BuEon@i@msAjIsq@~Igc@tm@ogBrDeWyA{i@cMca@sJat@u@wiAiGyGaST_K{BwZ_V}Xco@{f@yv@knA}nDat@uuAou@adBq`@mY}Uuf@gh@af@qa@}q@{`BisBq\\gs@DcO|GaDvB_GzQs{AqDsiAiLk}@|Eu{@uAiZaJmY}f@}r@uJieAsIy\\yj@wq@_Ywz@eGeZiF{gAqE{WsXcc@kf@}k@eJoSiWqjCsSuWs|@ms@esBm{BoVyOckA}f@qu@cjBeMc`AsBa~@bCqRhS_k@lHsqA{_@a|FmYgu@kCcT~D_xBgBi\\{MeaAk`@skBePw`@sJa_Aj@c~@bW{wAwQu`@if@guCgV__@_`@sYsJkMs`@q~A{k@o|AiNaU_fAagAk]onB{Vud@u\\aQcKcQwIer@gSyo@aTqiFc@wg@nE_^qZ{N_d@xAqO_EkcAsxA"},"44.210,-69.065,44.388,-68.204":{"km":122.8,"h":2.08,"p":"cvylGbfpdLaN[{z@ykA_xAyq@kVqa@y}@ya@{WsTy]ud@uZgXaNyDczAy{@cuAiFqOeFuHuQeEif@kN{h@oC}v@yGsSay@mq@if@sNiOuXqQqOm]iRcPyDeJh@cHnEoo@jdAgKdAqo@cMiJl@_HjFgZ~f@chAzs@i|@xKcr@d^wHk@gVoOuPqCis@n[uQp[qUr{A_Onb@mP|PkNjFq[rE}QoFeOkXaP{dAhIoiApUat@xAkNiPgdCeNao@}Kq_AyM{WuZsRwkAa\\_FuEyPae@hF{h@y@iKad@eiAi^_`@ec@ysAqFaZmd@gbAmy@ijAkJc]gAuo@c]yqAg|@w`BsPsLqw@]ud@eYs]{E}P_@up@|Fw\\{Cim@dFmVeOeO{AoCmIxMkr@`@eTenAii@pIc}A_@_TcGew@qa@enBoAyR~DkWxz@igBz`@ul@vDqSiByZce@ywBoE_e@hA_ZjSe}@oA{NoRgc@cCsQ|@anDpScfCvE_lArLsd@tJshAbRkiAkCicApAo]laAmwCzd@_nCzCocL_@aJcG_IsMkh@fzBanCf~@iRf{DcpDfFOb`@tKzr@g^~x@cHvPhHpm@ph@|y@~Crm@gKr~@c\\|OshAl@uz@yGkn@q`@{t@sm@yc@mLi]mC_X|Bea@jSam@xP{jAIy[qJk_A`H}eBrHoU~IuDvl@u@lWpEbTcFpPwy@jIiUrIoKv`@qWhUs\\jPu_@`YmVnE{QcGw{@rL}A"},"44.388,-68.204,42.366,-71.010":{"km":424.7,"h":5.772,"p":"im|mGtch_LsL|AbGv{@oEzQaYlVkPt_@iUr\\w`@pWsInKkIhUqPvy@cTbFmWqEwl@t@_JtDsHnUaH|eBpJj_AHx[yPzjAkS`m@sBne@bCtSlLh]rm@xc@x_@br@pHbq@m@tz@oO~gAa_Av\\sm@fK}y@_Dqm@qh@wPiH_y@bH{r@f^c`@uKgFNg{DbpD_f@nJdNn|Bef@zJaUfAkYyBqg@xQ_V|YbIdSjAhSsDn~Kof@fpCi_AlqCqAn]jChcAcRjiAuJrhAsLrd@wE~kAqSbfC}@`nDbCrQnRfc@nAzNkSd}@iA~YnE~d@be@xwBhBxZwDpS{`@tl@yz@hgB}Dx\\~c@p|BbGdw@^~S{Ib`BnnAhf@StQsNxs@p@bHnRfDlVdOhm@eFv\\zCtp@}Fr]zAhV|Fd]rU`t@?fVdN~bAtmBjVzdAx@tr@fDjNxMjYdq@t{@ld@fbApF`Zdc@xsAh^~_@zYvr@`Kd\\iFzn@zO`c@zFfGbcAhWfh@b]vIpT`Kb}@tLhh@xQ~jCyAjNqU`t@wIz`AZ|MtMrz@lJrVtNpKxWlAbF~n@zm@jtBb[|uDxInvB~z@fpClJh}AkQ`vCoH`Wil@hfAgIvh@zCbg@jTll@fClSaD~g@mNpz@MtOrOf`@tg@luCiOhdDR`i@hJnlA{EzVed@zx@qDrQLvSh^vxBxO`c@fFti@zFjTjJ~Mz~@nz@pj@deAve@lb@tS~YbI~]mAnRcMjZsJrJub@`TqHtKgDzQnNrsDlLveAuC``@i^fcAwOhWgaBhpAqq@~]kM|ViB~SpAf_AzJdzAiGtzA`Nl|@zZpk@lSh_B|e@pqAll@nlCdJvdBbDpPdeAtqApp@fc@bg@fp@nj@rXxd@~b@zo@j|BxHrc@bJh_Dtg@jlFg@xVhGrG`FlUzHrsAzQxEtg@vX`Ybt@gBxJbRlFuQt|AmPnDgQtqA{Dz@x@oGlTq@jIzRrI_QxLoChaE_JxwFlJ``@tOtm@rj@fNrXrLhIxkCfNpyAjm@bvC`QxuDxdAxXvItYfPbxCx_C`_@zM~vAtWvdAtWdtAry@zn@zXjYtT`{AxhBjV~KhzAz^hQbMpcAviAlqB~x@`m@to@fx@tb@~rBn}Brc@to@x~@`kBd`@`cAjqAp~FpUjuA`LxUlPxKlqAtYlg@rXhOrVhc@vlAtOrWhSrQhlAxf@bx@`i@lwCh|C|Vxb@jVpfAvrAnyA|x@~q@f^zl@v~CtjBrhAvbA~lAfq@bm@jdAnc@`h@h`@f\\p`@lOzoAnFjb@mFrS_RlIqAf`@xXd_@j@vq@rZvMfVzOdt@pPba@jEh\\nGbO|JpHxrAlc@~KhIbH`Mtu@~tClNtjBi@lv@fDra@rEfMbZtMjnB|qBtbA||@jmKdeLdzCvhE`o@r`@rt@tU~y@rt@p_BncC~lFznD~oTp~JtRnDtdI~`@|QvFpuCzxArp@bI~zBbh@n`B~LhnC|u@vR`QnOzWrxCn`IhnApoA|wBb{CrgA`wBvfAfd@rb@~q@nk@do@zz@l{AbQ~P`uD~nBrwDp~Bxm@|Rj{Hl_A`aE~`Bh~Cpd@dyElxB`rApcAvS`Jpb@zBxaBkHn^hCpY|GlnBd|@`zD|xBpmLzxDvnDdHtyAo@vrAbKzUMn[mH|pCc}ApT{E`Ul@`TtHlo@re@b}@rNpb@pNv}Atw@nO`PbyBxbAnn@~c@|e@jx@rPnLxcB|OfpAng@zl@hLz_BmKbWDl`@lKzWhPrIcE`Pug@bHwIhLiGjM[rGpD`k@tw@|]nUtUq@|^_\\rMr@`JfOlGdj@zVv[pt@iNpLvHhHa]fFio@gHiXbJoEzG`BbCmErl@~m@nMlBxQkPbO{AdEyDdMwd@_I_P"},"34.052,-118.244,34.448,-119.243":{"km":133.7,"h":1.746,"p":"czynEfmupUcGjKcXgYpBvAgGzO_`@b_@mTv\\ar@x{BaWh~AaWjp@a\\zh@u^dUgZ`d@qe@bZ}DlLiCd_@c^hs@}KvI}q@dRem@`k@_`@nb@gOvp@oXlc@_e@|T}Ux[a[hRqDlK?txB}Jd_@cArOGvbBtE`c@zAffBsLfg@mKv`AaBrh@kGbOoRfR{DfOSrfBg]js@iDrPSv{C_Ljo@iArqCrEt}@fWnbAlCxWQfWwOvmB\\zQtUth@ry@veDd\\vbAtNht@rDzY~@|f@_Knl@lB`q@gBjd@dFzO`\\|\\pXvm@dMjm@bEtdA{BjMwUna@wDjOi@bl@uX`jDxFxuBwBh_@ik@xlCmdCpmEgN|fDwf@~sA}BhOPbbE}s@t{Baj@dcAsEfs@uAngAuUla@}Btg@_Wza@qd@dsBo@b`BgHhl@uAfyAoYxlIi@vxDmI~yB_Yr|AcLvQyi@jb@_L|Poa@h}Amd@|kAm`@ny@ut@dsBwBfUnA`TbGvQzSrYxDhT_ApN_WpaAqJvQcYnRiKrPeGzo@{[vq@qAd|@{E`TsGhGuVs@oh@rG_qDcxAkhCJ_TjEq[zYeSbk@cLhP_k@rK{YoSo]|Ace@sBwb@qPoLkAmN{Ii[j@k`@iKav@o@ya@uYwl@_L{[uTei@eFuGqLcE_e@vAcbAoBmVaFcGkZgGqUaM}Tkr@mNuRaBug@"},"34.448,-119.243,36.270,-121.808":{"km":375.8,"h":5.191,"p":"{bgqEbsxvU`Btg@lNtR|Tjr@pU`MjZfGvF|HxA~WuBrq@~Dzm@vHxPs@dPjCpLrVn[jExm@kBpe@gJtd@wA`XvGxZ~\\vWzP|`@{E|_@kBzz@~Ndk@zJ|KrYxJnKll@tKtHnKmEpM{^jVmd@vXeZjI`BfK|UvKrMfEhAnN}BdGvIgAhHqM~Mh@bo@mC|VwFjMtEjHxIp@hAzMlLzUOxO_HmGmBxBzIfa@dA~\\`Mze@cDxM_QlRgBpXmCd@{KyI{DhKeGxA\\jYmIzC}ExQvC~PeEdg@rCtq@uOh]iBrn@nWjp@lS|P|BlVpUhZbBrdAgl@pmCmIdLid@jYuNjXu_@dyD_z@|rAcCff@xEndAeJz_AoVnoArAxd@wDll@bDf`AeJzz@bQty@sRbgAe@nXbSpjAaB`c@jEb_AxDbLl_@|c@bE`S_@xOgElMeiAneBeYzaCcZzk@e\\p^kLpEqFja@cj@nBuv@xt@sa@fMo^jDmFrHyAxT}E~DmJwEwDcQeK}LgD{NaEwAwEbBy[j_@iDbe@mX~@iJ~HnRfj@sAvM{ThOkJxToNjMed@zC_NpN\\`Z}Mfs@uMrQwIzUuGlFcRjEmLfVg`@tF}g@|l@iX~t@{@rr@iFpW_K`Ua[lNwHpO__@|kBsA~bAiOnnA}KzNi`@vIiJ~]wMnQKna@uLdt@kXly@Q`q@mDpFkNlDmKlQlBvn@wL~`@m\\pkBoa@fq@cJ|hBwH~^lBzw@yFd\\oHpMkzBrdCyoBzfCyeE~hDse@no@eGrQs@nr@wClNwf@rb@}h@d_A_AtXxGjq@wCfM}HbDkOyEwFt@sDxImt@d_@e_@na@g[bNkLrM{Lva@sGvb@e[nv@}PxgAwYjq@eYlyAym@`mBwRvwBmbArcBey@nhBovCz|BmM|Qqm@`vAuLhQsd@|\\{nAf]ePpI}`BvoBy}AfuAskGteF_XpFogKaDe]bJq_C`nAeSjF_jArK_d@|YurAzpC_`ChjCgaFxkEaf@`r@id@`e@mk@v_Aoy@jg@y_@te@_`@jnAco@doAaX~oAg]j{@kLzs@_]z~@eU|xA}s@faAoWxdAigAbpDcJvMiv@jp@aZ|JkQvMsKrBst@qCq}@yUwoA}Bsj@_[sw@}G}^ae@oi@eG__Bgx@_bAsDskAyY_UmQ_EyPu[|VgZfIa\\jg@ui@bX{^ze@sOxZmTtTaK`UkDb[bCjy@iAnSgXt_Ai_@lf@_GbOiQl`A\\rf@wDdViW`f@{a@jb@wm@xw@gHtOe`@lyBmWd~@s]zaEqj@vtAkVjQegCbr@sz@rv@c\\rHo{@`_@s_@lR}YlVeh@hQm_@jW_Q~Ye[bZ_GzLiAfTvP`i@bGnhAcJ~qBk\\jpAuz@~cBkj@x}@sKfe@{VrRcVlZs]`QeYhV}SlKeu@baAos@zqAcm@bk@aZnh@sVlMga@b`@c\\jTa[db@}Qp_@mi@tm@kQjIih@aB{[rGoFpOzB`N|HtKbCxKlEdb@QpR_FxReYvf@{Jve@qFpKi`@~Pu|@zx@ghAd_@{jC~aDm`BrmAwWhr@}Kvl@_{@frCpBh^kHpXmA`TlC`rAmHbe@E`f@w\\pt@oZj_@iZjyA_Qdm@}c@hc@oMfCc]K{RlJkY|Aqj@`f@qT~o@gJvLqNtDa[cDyJ~@w_Ahe@aP~RqKlG}cCkPyXGmWdXuU~a@oFMmEeLcGy@{HhEgJxO{OuF@hJ_f@tXgYfLyL@{LnTsWpNJxLcCbDoS~JwD`GcFFqCrTcLbI{KyBhB|HiIAuVrJnBlJaMzHeA~R_OvZeB\\mNqLqWFnJ|M|LjG?lScLtEgCjQkPpDkDlSgVhBYjGpCdHeJpDgA~KsMxM{BdRi\\jXuHdMqEAoDpFmJoEnAjQeYtc@aLbAcMzWwIfAyB`HsOtBkHfJkLpCsD`GuMpGoLfUsItr@uWtj@iOhWeXdUwGj\\y]pRo\\``@aFnSuYv]oOdDel@iHeIfCmFhK_ErAqVkIgcAlq@}Hu@uSaMyR_CohAbTcfBpdAid@bFcXfLuT~@aTkBg]pV{|@dVaKdIeeAta@{MlKmr@feAkPjjAe^b^gGz\\aP~Z{Hd^uA~a@nAjRaHpRvCt`AgQpc@oKxIuY|Jsi@f^aTtGyt@pu@kD[wGgLiP^kM`Nmx@vKkWvh@_Pdj@yH`EoLk@aO`Y}`@jSuHvGmEjLuTXm\\vJ_p@nIqXhMkNpKeFhJ{KhGor@bMen@~fAin@j^sx@~y@oKtFgOhZ}VfTuPlZ_NhA_GhK}TzGqYb[cLzf@yJhN{Iz^{HvJgGqDmCpA`@n\\{c@bJkK~HqNfWiTfKkKlRwWbAIrClHnJ_\\|i@oDxXcGdHt@`N{JvDuGtInAzIoCdMcSoF`AjUeJdKgCjMaJ~CRnJ}KfSeBlO}LLMzG_HzPkKcBeKf]wK}CgExJVxJqIrJcFfDyJT_d@hXuLzQsMpc@eXvQ}Q`GuO|Zsv@|MoH~W}RbMU~^sBtIyQzNwF~MaHhF"},"36.270,-121.808,37.775,-122.419":{"km":226.9,"h":3.036,"p":"eak|EvsmfVeErCwF|OJxYqOpWeDf`@ie@ps@gMrf@oMdJcHfLsDj}@saAjhCcTx[ulA|bAyfA~Qq\\qTZsZ{GoE{The@_ZwC{JlF{FF}TzXuYzIoHjTcUbHuIcNoNt@wVgFsNbDqJhIuOl@sK~PaWqEcWwSuQ}@wtAlUw]hb@qSlIaUfTuLcCoSrAm_@eJeUYySlFe`@|Y}aBvs@eLCyTqMyb@bCgi@xZ}QjXcPzKin@rJgdAfFcReCqVcKyTlNyMiAiIwHuJs@eL`KoL`@mScD}OuKe\\oq@wh@}q@sn@yj@k^{UkGEoO|F{pA~Ky\\[kPlHuPkByVpAyK}Dkf@u~@_QqbB{KcPeYkKwJmKeLoy@wE{Lig@{b@g_@sEyIeF{g@mv@{j@ya@mPw^kVsOmp@cn@a~@cxAaQyD}e@pJef@iAuYgIabA}i@iPm@wi@fGk[_Fu_C_hA{aAw\\aYsSqx@u{@yeBelA_OiBq^`Bm~@yAwFpDiv@thAwTlPel@bQeq@_Byk@tBq`@tIse@fB{QiFwXsr@eVqZ}LcFwjEJ}p@}EylC|Xm{CdbBeL`Kwv@||Acs@bbDcRrg@co@pdAayBn~BcKjSaZbqArAjjA{Bf`@se@hoAiLxqAs@|cB`Gz|As@fi@uZxvBoCbh@kBz}BqF`c@aDTmUqJq\\jN_XaEmTfAmb@tM{c@hZkl@aEoTaSsc@}GgTyX{k@mS{q@}c@w}@ia@kc@ay@kg@gh@yLig@aQgUmG{BwX~LiSqGqQlEu\\cTy\\`N}RmPiQzM_V{EeMuHcKpF_M{BmLnDuJgP}EwA_QfEoy@t~@{Sj@aQjEcSmBwM`SeUgQaVzAqJkQaJq@eV`Wn@zVmBbFuHEyIuPyVfFiN~HiYb_@o~@s]sIn@w]tOkhAcMmSmLsQ^wMuKmQ~B}FmAay@kqAgnAgi@ih@{h@a_Ame@?sHfBnD{[n~AodA|uCeMnj@oPlc@ax@viAasAheAkoAxzA}w@`\\ei@dL}k@fi@mNhG}jA~@uq@rPak@d@}x@t]eZi@_{@tEse@cA_e@~G_l@SsIbEe]fiAm_A|xAykDhwDkzDp}HeSp{@_UryCu|@jeDkeEv`FcvD`iDe`DdnDqGfWoBf{BgFv\\q{ChmF_UbLc`A|Twl@bF_c@nNyuAtFcb@sO}\\ci@}h@qf@yYaNoRqAcjEjl@u]pR_lAxYox@r]iQa@qWiOam@cMs[`BiThQmViG_Up@qNdS`BrHq@xe@{E~e@}EtDeRgW"},"37.775,-122.419,39.308,-123.799":{"km":247.6,"h":3.585,"p":"k|peFp`ejVvJoCvF`IqFpHkEaF_RxBlEjr@upAnOnEpr@qcAzLPhMuZfh@jAj]`G~^oFzj@wH~UuUjYaHhDceC|N{GbEyK|Q}XvOcG\\uO{F_WhEwL`OqMbEeK~M}QvJuHxY}M|NwP~[gMjFif@^mKbCoSpUoMrViIjFau@|@k_BmF}w@iTcZeEiNnBkl@fUuy@pHit@yMiYcOkUmSen@~EgKvFuf@``AoIdB_e@gGaWhE_YfNel@bj@m`BdcA{d@R}l@qP_f@cGiy@sGuVvAsu@g_@ym@eEgTdHqh@zb@cz@|[y`BxeBcThMip@nAgj@nLyuAlLip@kM_hApC{uAf\\gLpIse@|p@qb@|t@}z@blAqRvHuQdBytAuR}RS{S`Di_Ab^sq@t{@grB||@ueCxpFmkChqD_g@ry@ybBnsA_WlEieAyMiqEjAqm@{DgOrByV|NuPhDsaGi@_g@_Eec@Tek@zOojAzp@qyAnCa{A|d@aR|NojBxvCmiB~bCyaDftCkf@bZwf@pj@scBl~A}bC|bB{q@d{Aoh@~|@{g@he@sS`Ee|ByFkrAca@aRkByy@tWc`@hHs\\|PiVxC{u@r@qa@bFcNxGsy@xtAqQxo@__@h~@}cAnbAkh@psA_QhQes@zYiKrIcw@pgB{u@`y@iWpdAm_@pw@wj@re@k\\ld@kQxLczAhVkUk@{L~UyDGkNrHgm@v`@yPrBuQyFwMtIoq@tcCgOdWoHbEiGnRsFpBoQrSgHhQoGpF|ImAfFwJ_DbSoRzHwAtQ{V`k@x@jQkXsByGzHmTfFgQjP}JbBgG`TsPxKuH~ZsHxJuJQqIjOyDxAmCfQmIhPwIrm@oZ`_@uOtKkTzf@p@xMvG`M{BfJ|HbI]lL`OzJhB~H}Njk@oFlIuEj`@j@dPdD`JFfUsHx[qBdZqQxo@iElp@kVf}@b@bQlKjVTpZmSrYqCrToWbu@oWp`@cb@~|AiGhMwN|I}DxIfEty@pEtRaGr_@tGf\\mA|VdBvQsLbSyHt^KfN{DbIce@nf@sNjBqBnPsNjGoZlm@}XxNkL|RsMjKwPpi@gTnLck@p}@e]db@yRrAoMnRkN_CsMjEuQGoEfGoG|@@`MgCpDuLlEkKy@yExEmKEkvApj@gbAvy@gVx_@il@|PwcB`iBqqBxeE_Jfd@oRhSwJrS}\\tZgIt[a@vi@aXb\\oTbNe_@`{@wVl_@}NbAsLvFyQp[iU~MqVbVogAb|B}OrQaMxWoM`Kk[jLcYp\\iHdd@kHtPg\\tTwWyCyHjB{PnScL`^qLvDs\\i@wIhOqX|NcIjL{DhO_Dbf@lB|cAtAdIdKxH`BfFuA|GePlSeBlY~ErPlFfAjIgCrA~AfE|d@aBhC_IV~B|b@wKvL]xGzQ|Rh@pNpMv`@{MxZtFpSmG`STpTqInX~C~YaCxDqGMcZpIiPtM]rUtEdJvKrDjGdIlBpS}Nb_@u_@`PwNdOA`TqNpt@eDfIyPzNsGpNLrMbKdc@uSxn@v@jMjIxTwCtd@wObWcYbWiNfWcBlFd@tg@q[|MeD|Fu@vJpFvPm[~_AyFp_@fExStJnOg@fDfInGbFpLmKzVsF|BuFgCcIhA{PlJ_NmCwkAwAm^|Kab@{FiXzOuHoEc[~IqBsVyNf^cIdCr@lMmP_AaKtIsKR{HzK{O~Ae_@|K_L~Hqf@dKiTxMsG|JmL|@_AjK}EwDc^Dmm@jQqZwBa]nJmHwBiQwQuMo@qO~GdGxZ}LjE]dD"},"39.308,-123.799,41.363,-124.023":{"km":308.1,"h":4.295,"p":"wg|nFfsrrV\\eDig@tI{F}DePtAsDqAcu@`[{dBbZmvBT{{@ti@gOzCuiC{i@qoCaHidAmIyrCkC{^nDyZmGmTgKsQq]qb@y@qKiFuWiVqTy[sU{NuSc[_RaEqKuGuAe[eRgJq`@gi@eMuF}}AkWqSiI}Zu@aKeNsX{BiWzHy\\l]{a@hEkZAwDrMuJgBc]`HaG_EiG?zDlGBvJ{XtP{k@jGkKaEua@Pcl@~p@yu@~`@a^mGkIcIo\\aBBmX_JbVqIyDS`EmKTmXiDcVvI{AyAcg@f@sPxAyAjKsZKwUoDkOvBqFkGgB}PuDyAwLjKqHdN{l@lEiy@b_@wN|@ob@{D}eAvRoLtHkSrVkGPoFlHmGdBgJrNg\\fEqKnJcQpEsD{BsA_QuGLqGcQuLBgGnEmSTqVxEdFdCVxPjL}MxBjEsSv[iEyFmAfFqJlEtArN|GjAe@zEsFvAg@|DqZw^e@eJoIOi@`FcEd@yIvXuKzMiNzBwQeGyLzE_Nc@ih@dYiSdAa^tOqT|UyY`S{`@`JmTiAmFwRlDiVgUa`@sg@wUeKjBoJoBmJfDiEfIeKxGpGmQxBKfK{Oc@mHsNeV{CzCiDgBuE`B}FcGjDcJyGUqNsHoFsIo[`NbDiLvAo\\bFu@]uPgJaNeC{QqNyQyM_IwQm`@oKxLaEeBoBoJoGNsJaH{IeAwQwN_M[kBsHuIBuNuNmh@~CsJ_P_I]IuRuLyAyCfDeDmJoCWy@uHeEDiDtDgHsPyL`BvCiRsPe[qGkBaAqf@|JoZzNnBjAwF|CEtL~G@{PbKgC|DtGrDcDpAwNcDeEhCyTgPrD}DxElLwVnAaQmOD_EmBcItDkHy@uMeIcQgSaKoFCeNwK{PEaGqKqECyOyc@aSoR|JqIvRr@hOtHpNoE`Tu@|o@oE`Gyk@zYyDnMrAlk@}BhDqRtD{Hv_@mPGuMaS{HvDkHhQcErAiIkZ}EaEwHL}CvDyB~SvEbTq@lGgEhBsOiH}PrEoJ`PkIz^eG`EsEoA{DcMeTsTkXsBaHrAqQbS{Pjg@ic@ji@wt@dUu`@wFyRvDaYhc@gKh`@kKxPi}@bc@}Z~IaKq@aJ_HwIeU{Q_TwK{YsI}Ds[aAu_@e^{LrAgHfW_RfNcN`EeT|BuXs@eO~KoNzCse@k@wXiD}FoLKqO|Rcd@dAcPiGmRwNoDoJ|Cmr@hi@aHvLoJh_@kNhLkLPaJcEeZwl@oLgFuJ|CuRbYeWhLqRhCcYkIwTnFuf@}BqV`FoRvToWnLaQq@sy@cViNK_wAfe@yf@vo@gVfLsIp@cO_Hca@af@mV{a@kFiByS`@sFqCybAkoAoIaCcq@YiXa\\qv@e`@aLWeJ~E{KvQkTjOiNxl@yUx_@qSfJ{j@tD}N`OgJt_@M`N|O~c@rHve@w\\dv@mYlX{s@j]gKTa^uHst@GcM`BoM`Iee@vdAaKtJcQrFgOvTaTlHgFrIUdLhG~S`[ll@m@hRwFjOcVrNoLjYmQ~V_T|QgZtJiJn]kKnNaOTwRqLa[}Iu^dGsGpMoFje@_g@vl@iOnk@wOzXgy@dJm_AddAaIpD{Hy@_RiLar@_Omi@ep@gSoHyY~NcYdZ}Ft@uTcD_OjGus@vMcu@j\\}ElNuEdt@sGnS{}AjzA_D|Qx@vb@qKpe@s]jTej@nFcf@nTgGzL{Jjx@}g@dt@k@fw@lTzaAx@px@qLxRcYn@wKvEw[lg@{DnXiAjsAcX|a@qW`wBmGhPmj@vf@gVrL}]lAaO{D_bAmIcXhBue@dMaKdTsQptAsYfa@ys@diC{FrJ_[hWyMnAqYgEun@{^uTqCofCfVkgAjF{l@dQq[fWeY~IuLfOcNnb@eRjTqg@~}Ayc@tm@cQr_@{GhXiPd[aHld@wN~SyK|DeIy@eaBio@}JNq]hPeKn@eKsEmWq[oMmGez@gOwcA}FifBbSkMjHsQxUu]bEqp@|`@a_BiFwJ_Eg[o[wnAw}Agb@oTkRoCc^~IgUbBsu@gHmIiEwMsUc_@eVofAqh@aUY}S{eCE_i@cJgu@xEu{@_Eyc@qiBkqEkTaX_[mNqtB{BuvBnGq[qDiZ~@yx@eQ}T^csCthAo[|PgIdKwj@j}AoL~H}t@|QagEo@m|@pHq}@gMq[kKqcA}H}Z_H_SqKgTqFmbAl@ar@|]so@bVikAhcAci@flAaLfMmKlBgs@q@uyCtiAgy@jFgfAoVonAgEoRuPyOqh@iLsPyOcH_c@}AeLgFwm@ylAqHcd@_Wer@{[kc@ePw@sYhC{StRai@fMgOs@oLdLuJzBaIs@iEbDeHcFqN|EoKyBmJfAaoA}OmOeM{Imm@}j@imAiNyIkZ{Dmv@dIgK~NgH|CyU}DgThN_OhTkR`Pof@xK}i@sNez@wMsLqKmU{n@bNwk@K_yAqLsNkQwC_l@w]mUwVuNc`@mHy@wHhEoYf@kL}DmMuOwo@cTmJiUwXo]aRz@mInD{VuA}SrRqOmOuSuKcK}OkGjFwXyAc|@qf@h@dND{A"},"41.363,-124.023,42.176,-124.365":{"km":119.0,"h":1.678,"p":"kym{Fte~sVo@iKb|@pf@vXxAjGkF_Xac@aKqb@cOeLeEoIiIyt@bGot@mDqNaI_GiRqDoVhMiVaFa[~U_NtCw{@Sk`@oHaSxAq^}CiIfFuLdRuJ~]iZ`GsLgD{Sq\\s[gCqJ|KkH~l@qO`XuCt]q^rf@}LrC_z@yM_SbZkTtMmMrW}WjByL`O}h@`a@sk@d\\kStQaf@dViQm@yYiTgLgO_PeGog@c}@c]iHi[}S_TxC_|@dd@ysAlsAy[pLmh@lKm^`O}m@jp@iNvTwoA|m@s_@`o@uOzx@cZtXqW~NsNpQ}j@uDqRxPm^lNmWzDsNlQcWvAs\\tO_V`@wXrRwSuCi\\pB{ZyRmQxLmT|Eq]_AmJtDaOeCiY}Oig@dEsUmEwW`FeLe@aFmEwHia@m]}C}MnP}Qpt@ca@jW_YbZgEhZaM|DaGwXcEs@cD~MuG`EyGb^qx@`XeHpJeYdMiSxUmaAhgCoM|g@og@~w@}Epl@eg@rc@eZ_Gwc@}m@{d@sWciCkiEcRwQaPiHclB}NkeFiVemCq_@uxF\\uk@pd@_KjO}d@fkDin@jiBst@zqAuPvGwu@yK{|BrCqi@~Ya|@zC{[pH{RfKas@ll@yjFb{GgD|n@nHzc@cQxH`JtKlHrWaH|PoNnt@w|BldBmq@prA{{AztAekAvq@goAvDmZuFsS`IwU?_VnMmZ[kJlGiRt]eJlFib@bBo]sNeh@lNeZsMwUdD"},"42.176,-124.365,42.945,-122.109":{"km":340.4,"h":5.181,"p":"iql`Gfx_vVvUeDdZrMdh@mNn]rNhb@cBdJmFhRu]jJmGlZZ~UoMvU?rSaIlZtFfoAwDt~@wg@jhB{~Alq@qrAv|BmdBnNot@`H}PmHsWaJuKbQyHoH{c@fD}n@xjFc{G`s@ml@zRgKz[qH`|@{Cpi@_Zz|BsCvu@xKtPwGrt@{qAhn@kiB|d@gkDrI_Ntd@aa@bPuEhkFf@~Pax@hPgP~_@mK|We^zL}Bjg@pBdSxMxStBzw@ao@|IqTtPiR`]uLjODvYkJxo@oq@vRck@`Fe]`QcT~Eq@dYrMbHOrO|NbMzBtIaDnPmWnEmNzNw_B}BsRab@g@_UmL}NgUq[wCaI{f@yE}BaNIyEoDsL}]{JeJwLoBgEyDqGeXeRbDeUcB_HhP_WtHsWmB_DsIdCgSq@_f@uC{GwPgDiDuEw@kUhI{l@sG}^zFkkAw@qRiOwx@a@wgA`\\e`BdTkc@|Eoj@mPki@_]}k@cLq|@aNkTuCk^uQ}i@qEik@kV}`@uJer@{@ka@uKkU{Lsd@mI}KIgJhHe\\{WaQmLg@cIyDgGqm@eN{PVsFzEsGd]}IhG_MBcNiIaMgJnCuMoEkZ`AaDoFXgRwWBgG}EPeEjGiEv@kWuGeNQ_Z_Fo\\yJ}I{NgZwB{`AoN`BkFgM{EuCuG}RjHaOoDya@qJaQ_E_XmKaOul@yCe]lKaO}GmQ}AcOwT}a@cW}OcUyUsEoHbCmSwHsIaHiMiWiaAgi@wRi@ca@nOib@bIeIm@wj@_i@mEyw@aTwz@oKgKcX{Iob@q@ib@tTi`@hFol@f^sPbF}WxB{X}Acm@`GoZeX{JyUoN}Gqc@War@kWq_@_c@si@}Ve{DoqCmbDoz@atAer@shC}cB_v@qRqoBmNy\\bEyn@h[_^dGotDa[cUuVoLaEuJeKklAys@q`@wd@y[ag@{b@aCyh@dF}vB_k@eaAsBw`AoR}`@sX_`@id@weAuv@kLkNoFaUwQoNoB}TqUkb@kMmk@s\\iw@wa@e]yr@k`AoEk[`JeyAw@ga@qMsg@yZkXsQu]wTwMmLyZgOcUoMin@yDobBoHiIqd@sDmOmJwzAenDyGea@ek@ozIsy@ifIcFkKoYiJ}FwX_Q_MsBcGvA_kAuFmQs@ud@bEkkCxFsXdp@mwA~BsTD{y@f[ww@zEyiB_RkoA{f@{o@gGsN_Jcq@GgPhH_XjHgLplBgxA`_@wxAA}YcG_Oa~AyvB_NakAk@o[aPcEOsQeGePiJsCcO_u@w@g^hGo\\xVulCqEw@xBi\\{KaFyd@zOwKNgj@sOcc@{[gGuSSmUmP_\\{_@msAgVs]yg@e^qIgQ_Cyf@i@_vDeGaOqjAc`BaDqQc@kq@cEiT}oE_fOu@aWrKkdAAw}BqN`Bul@mAq`@gOc\\}EmsA`@slB|c@_aBb@}v@pNmh@aQqa@qUcXkD_m@mTcc@sHciB~O{Gy@kEuKgEer@bBsWgAoUoWeh@yP}I}NcORse@mH_r@mWcgAfLsh@k@mQcI_PHmQjO_[mAiZfVgr@wMkh@gB}Y`G}^qHi\\dXusAyCsRoj@i`A~@y`@kDod@vJe}@mAoi@iGoLwTaC{GkFoXcs@iJ{fAo~@mjAsXmw@uKuDwt@pD}U}UoDcm@}WcNiFok@kj@ixAmWozDeIgY_`FifGcIoFmJyBmuAsE}jBey@}YeFuW|@}wC`j@uh@zCmPeA}gAiYg]aMunAgjAcxAm`@ie@oEmzBuoAy[wS}Mq`@q{@}t@}`@{cBnDe}AeEspAtG}l@{LsPIgHfNoWj\\}xA`DeWO{Ujj@kzCjDmn@tWof@nWkZ`DmRhLgRbAkLuFiQjBos@gB_O~EmNpByoAvGeMfGc[~Wex@hOyUdPoMf]{qAdFww@gFgg@pB_Z}HkPuAwL{NqTj@sZ`Oib@lCa[xKkLlFI|CpXjKoEvNyS|Hk@fI}EfDgOs@w{@vCkEtOqCnMsJwC_Ds[fJuBoB~Cc[}AeLnJy`AnLiYh@eKuGgJuN_@aPqIuhAe@}k@yR}Oq]}FcFyMaAoQ|CaRvNhLpCgBdIpGUkFrJoDyDcApA|BvIhSjQmDvUwGpBeJaIsOgCgLbDcDrKiHaF_MpX{@de@sDjMuF~CmMBaI|GkEbN}`@rNgNzTmE\\mR{IoWzKeKfRoEd_@oFxCwM_RuGip@kGg@oInL}QvLoOUoHiW_PkJsBkUmJ{L{Geb@}Wu^m@sGcGcDoOvAsQcb@}^uIgHyIwMqa@m@cKrJy\\^eKiDeStGySw@_m@sGeTnB}HlSaFdCkI"},"42.945,-122.109,43.615,-116.202":{"km":666.3,"h":8.466,"p":"e}heGprghVeCjI_QhDeDbF?xIzF|Mv@~l@uGxShDdS_@dKuHnQw@pM~Svq@dc@dMrQbb@nOwAbGbDl@rGsOTgWzKqLeEwUn@oXgC}Uof@}d@qVoFg[iFkH_jAwSeoB{jAu`@eNk\\eE}b@NwYpEor@pWmI^}~C__@}i@eFeHdAeBwBKixOhs@e`g@gtS}pGi`CmLsnChaA{MrAezD{r@y{B_iAuvAcg@cTTky@xWaWUucAok@y\\sWo^cKckHyqCguDqy@ms@uWq|@iNoaB_j@k{Ag|@sf@sf@sfBeg@{X{QqlFauFcyBuyEuU_\\o|\\}nWk]sOajEqr@aoCwnA_cDul@{xDqtBkzAgXoR{K{bB}l@mpCocBuRqQ}iDafFkc@yi@sNeKe\\cDop@`PiWdAiuGyh@{]cKs{@ui@gNsTjCsQyAqVsa@ur@oP{k@sB}l@go@esAG{kDcBkLqGqH|GaTnBw\\f@qgHcBcxBxAggCcCiQiQm\\Wa{@dGum@zMcZCi~@rbCokBvjGm_Npo@yl@n_@ie@nzBccAh~AuaD|jBi_Kti@qgGvBcmLxdBsgIteMcxr@~wQcol@b~F}}JnkCwbBvu@saAvcCccFfQ{e@fKun@dBqr@qBgrEsQisAOguBzYqhCqY}eIjDiLzq@g`AdFcNdXgmBPuwAfQ_xA|DmQlXin@vOqy@|uDalF`b@{gAbk@ctB|CiWiCg`@mw@evCqZqrB{]klt@vt@oh_@re@ujG`c@inAnC_QQcTuOwkAm@_b@nW}rCfCuuA|ZsgBjOqtAY}tCfEidEoAuYeFyZkK}Ykr@gdAeGunA_HoSuKmNoOaIcTgA}}Ah]_y@}CuR_IgoBooAoSqa@mPqPiA_m@ap@GwJgFciB_mDuEiQmAi~HzGaty@{Aka@{Gy^wW}g@mlDuyDmGwWPah@wDcYw`@cr@oHgDoNlEwG[qO_UeVmPiCaJs@yd@a[kbAuo@geA_eAapCyaAowBev@ev@id@aQq^qCgi@yR}aAyaAqr@gXwK}H}MmSiHmWcNs{FvSeqDcAgXkLk\\inBibCkIgRqc@qaEuXebAsf@}`DoAaW`Fm`AtQchA`P{SvBeLcCwOuLwOyD_\\fQy`AsN}mAbAg^fTm|@baBq`CtC}KuEo^qEkyAuHqP_^_[iEsP`DsQrNqV~Aya@xCgMfVa_@~^ghAkB_Oud@ydA_OsaAUgThEqMnjA{wAnIiWrKcu@jk@uz@zNiZ~@_NeEoM_wA}cB}_@a_AiT_Ko@uJvGmYfRka@aB}Sob@_\\of@]sVyYcVcGkHmRn@{e@eEeRuWuToUqAuEeJ{AwbBlEgGrTsEvb@qg@lEuKx@aN}BcOeFyHwh@iKmTwXZoNnZit@[qYkIw[qt@wn@uDoI@{LlIug@xCydByAoLyMsScBoJfQqz@~VcTnGgTGeZyNajA\\sNbGsKrVoF~G{J|C{dAdY_c@|Bw`@xl@}pBhCoY[_f@zMkd@wHms@qHuZj@uTvJkNfM_Avf@~`@pM^vIoQdBgl@eD{Ok_@az@GsMhIm[yBgXyOeOa`@cKeQwk@f@qNlTe]KoY_LiLy[lB{FuByOqk@|@yxAuKub@_Ss`@x@cKhOi`@a@eOeXo]ec@kVu|@gjBybBsgCa~D_}EgM}]cw@qlD_cBmjE[aNbCcIxEyDdV}BrGoDbFyJrAwQg[g_Bkd@_p@uFgSaBcp@wNw}Am@q{BgB_PonAueDqL}Pid@{Y}QgUwUsn@geAqhBwhAs{CpAmjFrQigBwCa^mdGsuIeRib@g@qlBkVkmAfWoyAz@kjQyCma@og@a{B]s~No_F}C@w|DbGcr@cU_FrMu|AvC[zFaKjuDgrAz|@ol@hn@wn@pgBq`C`[gg@feDauH|]sm@pvBupCr]uVnwAqj@re@y^hWy\\vu@qsAj\\s`@vYuSv[}MhzCmg@bdCku@vh@c_@bpBuqBpXsShYwMheK_nCtnAyHpYaMhh@}a@df@wFxM}ExOyNxi@y~@`i@waB`K_Kz`Bq}@`WoV~{@mgBddAugBdbBkfCdOqg@tBuShQcrEgFwcHfd@{dJBk~LiEkr@}OcnAGelJsFgToq@agAgg@cdAgWi_AuFca@{DynEpj@e_A_RsQ"},"43.615,-116.202,43.790,-110.682":{"km":633.3,"h":7.192,"p":"{peiGfwfdUvXox@joF|BvO`DdRhLbDYhRwi@njBowCtVaZze@s[xtCwbAdYkN`V_R~fAymAb^ge@vj@edAhVo\\x{@qx@jnEo|EvdByoDvXk_@bzj@wen@ni@}`Ad[acA~Jek@lo@wrFbVsdAjb@crAjn@ezArl@_cAlZo[v|C}gCh{AqrBj{CoyBrfGctF`kC_}ArSuVf[el@`t@qx@blEqiGpFwMhDgZmAuwBlBwn@~Lio@fm@kuAnHsWpE}`@jAqmAqTwgC}a@sfA{P_cAv@cmAwB_Zmh@ujBb\\qtE}IspEqDeYcRyh@}i@mxC}F}m@aAehArDei@bMge@dQgZfz@u_ApLs]v]}yI|oAc~H`Bch@k@ccShCi]|Ly[hpAqoB~Wuo@`qGkhJvc@qmAnYy^jr@}c@jHmM|Kcj@bIgQv|Ag_Bb}AmdDx|FaqJvf@si@ff@mpAv_@ibDhvBsdKrh@_jDpZezDdT}`ApYkm@pa@ce@dlE{tCd[wWrlDw_FlXov@bdFeaS|a@weArfDwcHrSe{@zCwl@z@kyBn@etTpJs|AmJsvApCc_DuCa|@}Biba@|AgeJvFso@n`@ulAfDqg@CosEtBkhAuBicIX_gf@oiDwzv@mg@ooHaHmyC_H_d@suAmnF_g@uuGewB}rJe}@saCkJqOo{BodCmSuZm}A_pCusAggDed@_~@aq@a`AwvKilM_jFqwJwMqNoSqLa}@cPuLaFqM}LyIaQ_kBsxHoj@ilA_Jw[gLkdBqrA_sGyEeeAml@acEayA_jHcFwcAQ}aPiE{S{GmHwI_CeU|Be`@SmrAqIc\\_GilJqiD}d@oLsWgBstFuAqwKarBce@gCyfGa@q]mGse@wTy_NscLitBa_BwsKsgKy{DanEeeGycG{c@qn@{bAieByeDaaFs{BkiCe~@iuA_f@y`AyLaJuOoCoc@y@i`@fGiZor@ccAaeAiWeb@iMw\\aAsHnEC_DkQ@odE}kKunSgRie@_yAs{FiImo@u@_fEoU}wAg@ciJf`@yvJbHqb@rLu^b`AqzA~ZscA|Igz@tFaoEhHks@nKk`@tO{[~~O{bU|Sy^jSym@pKaDrTxDtHm@jeAuY~RyP~g@isA\\gi@xHqi@l]g[hEmKuCmg@|GkXfHmdBaDy[oYas@eJ{tAjBwU`Ro[yz@_rA{SsFmj@nCwKlc@gO~XeOlj@qSbc@iHjDeq@b@o~@dl@}Pj@sg@ei@sFySwUae@_XgKcQi[mOym@qWud@ed@ki@cXwr@sY_YuN}D{k@ig@_D}]}Tea@qg@_pBCiRrPer@GeGid@gq@eNgGsBaMkI}Bg@cPoJwYhGq\\gDs^jO{rAiByHsLaHsBsG|Nk`@Tcf@jCiOiIa]gc@wl@upAoVyFiEg@kmGuFeO}q@mp@mBcKSqs@`[OvLeHjbDwfFtXoQno@_PzMaKrf@}u@|g@ykA`Uaq@`~@a`Bx`@yaA~^ki@lSwa@ta@ukAbTwUpTyAjIyEiNgYnEmClInInEyCcC_z@zA{KeGeNrMyGoAiUpK{Jy@u^fE{a@qNw`@eKkFqLkQR}Q}HsXsIsMpHmUdR~EjQxMzKgAtYwi@bFg\\kAqGgKeIw`@yx@}Cad@mHuWg@k^xV}u@k@qcDmJap@jQilAhGyN~K{Elq@m@`IqEvDcIz\\spBe@gSsJk]LkSdFwLza@_ZkIimAmTqd@Pkn@iaAK{{@}Q}^gDio@gg@ef@wVmi@af@mQ_K_a@iCosAkf@gaEg@_m@yMenA}b@ynCoWuzBqe@{VmJyg@s^_Xly@wStR}OxIyNbB}\\oIa[Zkx@lw@{O|Ge`AhDiJaGkNcZoLmEil@VqVbJk_@rF_h@gQqf@jDuTg@o^kJuT?{NaDsw@ot@yoAgj@gM^eOtNuGfBeP{E_TzEi`@qQiVoVmWs_@_M{`A"},"43.790,-110.682,44.461,-110.828":{"km":117.5,"h":2.163,"p":"yshjGn}qbToQqR_R{FsEmJv@mf@`Vgs@jCaWgWucAeByk@kr@eqC_UsXoaAwW}`@[ej@kUqQvBc\\oJuC{HmDww@iIySeMaMs]_KmIsK_VxAyImGcEkrA}EkMoOiNcIdI}SrFya@mKu\\fDkbA{DuQvGmWzXqT`g@qKnp@Enn@bJzx@kItn@uAtk@yFpL}b@j^q^~b@yNrBy]gSa|@eGgPiKaH}@o_@lBwOnX{RpIcJb@qPaDgWdIq[kEwSrGgHrFoIhSqO`IwHbJiTv{@og@fx@{kAjv@gR~Vel@~KoGvN`Ajd@kGpOihAh_@ab@mKs]pByWaEwm@hFsa@qOosAcHkQsI}UmW_IsD_j@xEyRsAqR{KqV}]}|@yl@ki@eWc~@mAeo@cTsi@yJwLpCuQ|Vyf@`ZiPnDqj@j@iWdYsFjBcGgAksAg`Aw{Bqi@iKgFcObLca@bCsLvF}PJ_MnEoo@Fu[iZsTaFuJ{HgQ~A{MsNsEaAiR`JqIQ_LkEsHqMqUaOceAmTmUwQet@sSiR_\\aVgXeKaGm[yEiQ{HaP|JiMPuLePa_@m{@_R_JwSqDqHwJgLw^oLiGubBed@if@eUwGBeUtIeJ_@og@uTkj@wg@yu@aQmV_Ler@Jao@oRcb@_UcUuBc~@sUcSNu^{EoN`Gez@h_AmSx`@}RjCuExGdCbU|DbBnLiBnF`AnGfIrAtNyhBd}FGzaBjCbHhKrFdB~FuEjWpJ~ZqBnm@wJdOyNpBaX}EwK`IoK|@eHzHeS?_EjGcBtZkRnO~@bNfSrMeA~[rMhW{Glb@bDbm@vDzEnPxBfMp^tXzf@f@vGcFlMEzH~TjZnD|{@jRrYiFhu@~J`{@mKfk@aGheAkGr_@kHxQy@|QiD~Fok@zYsJbNwL`Hs]vd@mFv\\rAfK|JbS@vKcP`f@gI`f@{`@rk@}DaE|@yIlYoW|IoQ|Jmk@oBwWoG_AaJ`LoBg@kAxF"},"44.461,-110.828,38.573,-109.550":{"km":939.8,"h":11.031,"p":"{ljnGpylcThEaFfChLk@zLnHtETjGeL`_@y]vYP`JdH~JyDr\\_OdU{`@zWoIz@kYiO_]gI_^mVeTsEk]uh@eZmKiYa]oZ{K{PnDiHuAsNcLkZeh@yKhBkd@pv@oHhDwHoAkFmIyOao@_Ae\\cFsPizAklA_F}@uPtImYhGwjAvp@_i@rbAoS~Tqg@_G}cAlI}InD{Sn\\wP`m@uRlNkCjKmMlMqH|PuO~@o[~LkXfRgNaFo[eXsDbBuHdSaIpAiJ{FeDNkMxWsLyI_QoEeBbFwCzaAzCfHzPbI`Id[dG`f@Wdu@aCvQ}LbWb@~ZoLjdCoV|y@iDrtBiHbOua@`E_b@v`@oa@f{@{Gt_@bO~w@xKhYjK~Czb@mFrK~DtItJtS`jAPzsAyGh`A~@|_@uMl`AnIpv@ZpZkKld@m@bc@q^vhDKpbBc^?{jAllLm{@dsEgLpuCv@fc@zQprBnLbS`[bMhGrIda@l~AhLxUjFt]he@htAn~@tUzmA|u@tLjLzb@lr@rJlIxQ~Fb}I|NvuH}~@hWB`ZlFpUnJhg@nb@rZzQrzInlDfgEnp@pQtFr}GtqDp~BfdDpxBbeCbYtKzpCxWd}BpbAfMvBzd@uBltMyuCnVeUvWat@fJuNzN{HdY{Gnb@gT`NcBjl@hLf^eIxVlCviAnq@pk@dSdqAxx@nzBj~@rPxBf~CFhIlBd{Dr_FnmAp`Adz@~pBna@|qAvS`cB~m@b|BzqAx~DbK`m@hUbc@l_AxyClj@jcFpCfiAdI`\\bPpV~WfNrxAvOdTtIfsF`fEfb@xo@fvCznCxO|e@dEp{@lGnWjt@lbB~e@ng@~VtLd`@`HffCXpl@tC|n@fMbl@bV|}Cp|Bdr@vm@lu@~d@dlCtqBjoDnhD`a@bU`_@|MpnAnTn{A``ApXbYdm@|ZvqBppAlf@f_@rh@rWlyBxuArn@ds@bz@zTdy@|g@n^`]dh@lTjzA``Azg@hp@j\\vSnRlRlV|_@ty@lcBhhAriAbXph@jDzX}@xCaDWRmHtf@qNri@hBnR`Kdj@jfAlr@deAtfCvwC~gDveFv|A`fCthGlhGdtExhFj|J`oJpdCtlB~eMnmKpf@dZxp@jNdfGCld@hD`mJbiBvc@vFliGfD`[`GthKrtDbkBrMro@Mb~@uHbcF{jB~dFwyAp_@ea@djAy{Bp{@yr@vWg_@p]my@`Gqg@eBw\\i\\quAaEgh@tK}rC{BaeDvJwoCtHa\\to@irA|]e]|H{D~[eDbrOmw@noNonCzbHqsB~jAyVd_B}VbaF_LdfGAl[zBr]vI|iN|rFb^~It`BtfAtZzKfb@jB`ZyEn~Bay@pk@qZ~[}Jb_@mCrj@vBrb@mGldAlTrmEnpAxtBpjA|c@rIbfBErqAoPfZcJrr@yd@jhAie@xo@gL~eA~A~f@wEli@zEjiCcWvoChM~bDVl^{BfaKakCvjA{Qza@yRpp@on@lPyHjt@wGxqA_]|}@qLfcMmNvx@hInuBhi@ndAxHf{@wCx_Cgc@lo@sBb{A`W|f@|Slm@bLfs@v[vyAzc@ncEOfL}ElIaN|EalA~pB}oFtMgUxrHe}FpgBqcAd{Cg|@pqK_v@z~DedAlrJjZnWcGrj@m[bjAwKzqB_o@noDbHbXqAtsAoYx_@eVz|Bmu@n}Hi@pl@wL~e@g_@tOqGlgDke@zMkLvT{a@b_Akq@vRkGfPv@dOnI|e@rn@fm@dj@l^tf@~N|Hxj@|F~`A~Upo@jJpQPfu@iLxQz@za@`J`e@SjR{If_@_e@`vI}zHtYg]~KoEnXMlh@gWvQiMxTm[zLkJ|m@gFxpB_w@fk@up@ncAkhB`m@soAzRwMtaB}i@dhKPhgA~\\|jCdEnR`EnXrNvvAfmAzKjFpWnEpnCnF|LpGhXb\\bXlHxN_BpgAmd@r_@kKhu@m^zz@Dht@~T`WXp^aPfY{Fp[g^jOsFrt@rBdgBSztAqDti@_Khh@zHbiBuJt~AO`lBzIne@zJ`Oo@p\\uIlSYpt@bPlVnAxpB}S|f@kN~aB[ts@wDr`Fkq@lxEZhLpFz~@r|@|zAr_AxUjH~PfArp@uGzRqMxt@gjAfz@ay@lrA{cBhhBy`Dvd@waAvM}Jt`@iO|MqNxn@upA`UujAbIeUnyGmwLpLoN~LuGpNsB|jE{B~W_GrmBe|AvgAuoAvMuEj_@q@bKyEprBgrBfp@kz@j`CihBhT}Jz\\cDz~HfAb]zAlL`KjRwIdo@{z@jl@k[xIyI`|BkfF|HaGhZkJlOac@l`Ao{@t]kPtNoT~PsLpKyZhLqQzIay@|EiMnN}Gr^tBzRgPjZo_AtUsjAtDai@rV}b@jMwr@tHoHfSuGr_@mU`VyT`z@mAtJcGhEcIfGki@~[weAfDqjB{Hmm@bC}j@k@yp@aH}lAP_[pCaz@vNeVzLeb@rCqeBbK_[a@cUb^kaA`LoP`V_l@~oAu{DpAyNcDy`@lBwOxOeT`]{UlKaPdVe}@bBmfBeNcb@xC}i@kTunA\\mZhKa`@n@oe@dDyV`c@_yAxHqh@tFeNnZe^fSgDx^tDdIyFjEyNbDqrAgOwmBaLcl@p@o\\{HsWyIgjA~A_ThMqj@aCwo@nGebA{DyZhC{}@`Lcb@dOaV~Aat@~Tye@xc@w]bpAs_@fpAsl@tl@mQnNuM|r@{fAty@wd@d`@qYzxAsiC`Qc}@~uAqsEvh@qvAv`@{a@vH_ChI|Alb@zX`NIbWm_@pLcc@rFqBtLxAx\\cCp`@kW|Rmb@ba@id@jI_TjNsF~IcOnO{GpYmYnHej@lUe]fNyKdYeL|KcLtSsDnY_[lSu]~ZyF`i@{c@~S]hT{NfHlAjWxR~Y{E~ZdL~|@aLhS_QvPyh@xMoHpUbAfi@hV|[~EnoDiIzWuCbn@rOjPr@l]_Hxv@{h@`JwTfCku@~GySdhCmpBrJqNnXm~@~DsXg@s\\qKil@vAcO~EcE`XwC~g@iQz]uWreDmhFpGkd@m@sfI_f@u_BcKs_AxIgm@pKm`@dBueCtP{y@lrEyeNtXs_@liDgwCtwHijJzn@cr@xv@gs@|mKixIj[sTld@mRfuEoqA~fA{^|gF}sAh[{Ap_QmC|`BqG~z@xCxNgExm@}_@f`@mNxkDeu@lnImvAde@qSt^}Z~`CmyCv~A{tDdu@g{As@mRuScOuGg^ah@{xEEs]pCaYjG{UdNiXvQ_Rhg@u[~Nk[hDcxAiKazAlAs}@~t@giEdb@qnBpgAizBhoAanBly@gjCvFs[pCydBnUi`ChHy{CcxAilQme@w|ByC_v@plKwWnn@kKx|Awj@bk@{ZnxIw`G|aE__BfeBka@nUuJjgAyy@df@}k@ff@c`AxSiTr}Dq_AfkA}t@t|DyoBzn@yi@|z@yrAvMwWjo@{jBzAmOuIe_@JoXdE{Lfp@c|@zFySeHkrAvAma@tq@}p@bb@_p@|`AikApQkHbb@?GsE"},"38.573,-109.550,38.300,-111.420":{"km":251.8,"h":3.169,"p":"ezljFxls{SFrEcb@?qQjH}`AhkAcb@~o@uq@|p@wAla@dHjrA{FxSgp@b|@eEzLKnXtId_@{AlOef@pwAeX|i@a}@juAel@jf@_|DxqBgkA|t@s}Dp_AyShTgf@b`Aef@|k@kgAxy@oUtJgeBja@}aE~~AoxIv`Gck@zZy|Avj@on@jKkuKlX`Lf}@xc@|vBxvA`}PZ|r@uGnjByWzkCgCh`BcG|`@e[by@a[`mAi_ApsAom@tmAk\\ph@kLf[e^t{Aaw@bzE_BlcAdKtzA_D`sAwMf[_r@~d@iXjc@kKdk@\\dm@dp@d{Fpy@jpDz`Cf~IvRrl@lk@znAv_@~pA|lAz`DdEfRg@vYrsAme@vwBcjA`OqAlxAhB~S~Ebt@vt@|}BhqAhNtLldBjnBryCvmEnMbFzfDtb@hOtFraAtm@hg@fx@vxKlkLl~AbvA`oKxxFzuBhbAp`D`nBhsTnxLr|Abw@nxAlPxz@lC~_AcLfm@vJdzA|a@|PhOfKfWkBfPOftBaDlOiOhQoA`KjIxg@|b@jo@yG|f@hEzc@qBjr@b^lpBbKvyC{@zIaN`RsGdw@uAbgCtDjVzg@jrA|CzW~IjP~@fIkCjM}WvKuF`OPdVuKbm@lJ`y@eEpq@zlB|oIzC|[f@rw@fEt^|e@vdBvJhz@`[xk@a@|r@`E|d@vMnPneAdWla@rDzj@|V`kAdOdT`\\vP{@f_@tHfg@t]tKzNbk@d~Bi@vN}ChH{QfJeHzLgNpdArHpb@DvOmCvN_RrOrAl\\_I~LcQuBuDzJkH~C}ApE|@xJeCnQjIlShKhw@aFjNcShCaFzGHrKvOhW|@xGkEf[mLdLeAbTyIdRjC`EdQnInKn@|B|C_AhTjMj]qHhYpPfQbOzy@cBrJoFpGgI~D}VfCiCpFlIpRcAbq@fBj^nGtRoHzRw]z\\lBrPkDbRk@de@`GhYZlp@gKb[iAjWkGnO{AxQ_T~h@y`@zf@{h@jg@yFjg@v@z\\_Et_@mSnRuZrh@a]jxAyGrfAhCdSeCfp@eSnrAfDvZsEx^fl@ndBj~@bb@nVpWpGf@|SkHtEn@hL`XRfLkI|ZW`lBaCA"},"38.300,-111.420,37.770,-111.602":{"km":104.0,"h":1.619,"p":"clwhF|t`gT`C@^gnBrQuE`O}SrUoPz\\fErI_AzNme@|~@isAz[uFxp@hKv_@rMdl@qKfWh@jHoCdYof@p]{}@|P_UQaf@vBsMp^i^jJMtNlMf`@fQjc@iBlx@pX|ZoFrXhMpHl@fWyStNmA|LoNnL^~d@qWpLmClM_]~SqNdITnLcHrNkCxLnAzQgGfJzA|Oab@nm@hNtOcAf\\iKpH`Hh]bDzJlGxKsEvHeQ|F}DdEfBfKxRtTbDfIeEjEvAFpXzGhH|H~UjFZpJ}MpUjCvM`NnT|`@hLtBzOwNlJbD|CaAvBi\\tGiLpGDbT~Ppn@gI|I_GjF}JRkTpGmHpGuBpJd@|RaGf[wAvRaOtFh@jIxM|NhEvFEdTkMdv@l[`E~DbEvXlPv`@vT`MtFna@xLpGnEhHfSxArFlNxUzNvGvMj@vWjHdYmIz]vQvXcAvTjDdQG|YnLzMnE`NiPlg@hD~YjDbGnS~CpGjNjYrZrE~XlYnKtHzK~@pMcFlVaLjHLbHj_@iBhOnExtBpFbq@~ThUdB`w@mQ~^xAbt@_MlnAmc@`j@}C|lAbBtBzDL~bA~OfPvGnn@hIjDxUkKrQdOm@dFeRnOeM|T@hG|JfInK}FbPhCzl@eEp~@czAvh@kRvxA}bAlTcHdT}\\dYiIfXiZbOsFvWgSnYoIxN~KhGI~e@{UnVe]pZ_OlHlIMxJdCbGzRlDfNnHjC`TpGR`_@rUtLp@jK|K`VjFpG}DnYnHrKaXlIgBfGfNaG~ZvK~QruAzw@nPfN`KvOpGfUtF`CoCdOzUxUnCtMtE{I\\uMzGuArGre@}MtEqNwAoGtIuJ|C{BxGMjv@|JhmCtQrn@lnB~wCnFtPJtOmHb_@iv@vqAid@vsAe]`]au@zi@qc@dy@}Yr`AyT|[o@jh@"},"37.770,-111.602,37.593,-112.187":{"km":85.9,"h":1.472,"p":"w_peFbhdhTq@bn@uf@pbA}BdNn@lb@jHlZZld@lSlfAn@vq@tg@xlBvDho@tY~oArf@z[zbA|`@zGzGfGtQz@na@{Jl_@jShs@hEzqAnp@zkBvVtpAjPn]~q@xe@leBti@`Q`LxlCxrE|rA|g@~jAj_AvKxApXsBrRwDzEaInDN~AvItW`JvHdLlg@x]~M`x@`@lm@ta@vbByCxi@hAvKb_@vWzWlp@tQd[~D``@xi@f^nYls@oOfpAop@lzBq@xPvBdNre@|fAhHvGhcErgAjC|HS|jBrD|RfQh`@{Zj`BeLpeAwVvu@eGvHuJfCok@oA_g@dEsXvTmO|EqaAyHu`@n@iUdRePjeAmFhFgWpGePxWk`Bh@oq@qGiYpEyQdOgb@dkAmTxV}@xIfDbUsIvSoMvGeU{@_S|OaRiBeNzFoROyPrGkClN`Ltn@xAjZk~@~qCvNqAlsCbf@lbCvn@t_@nQ`SxO`[zJtPy@rb@oLre@f[|D}DlOfC`QmFvJoMbt@sd@jLbD|DxKvOtO"},"37.593,-112.187,36.915,-111.456":{"km":250.1,"h":3.473,"p":"uxmdFrnskTwOuO}DyKkLcDct@rd@wJnMaQlFmOgC}D|Dse@g[sb@nLuPx@a[{J{RyQgMqBsQ}KmbCwn@msCcf@oNHqg@lrFyJv]if@|w@_JnUul@rtC{Zl}DoG`LoPrKmXn]oEn]qe@p_AuDfWeQt^aD~Q}Q~HeCxExCjj@mDxS`AhYkQrj@vDxL`LfMrE|f@q_@h~CgFzhBzd@tO`y@ZzWxD`rBbu@dgAzw@zf@fVjZHbk@wSfJ^hRzIhVhVzr@zrB`o@j~@fOxFh{@Tp^pOdMnOx_@rgAfLfPnsBbnAvl@lFn]nPxg@jArd@h[z{@~KbxBn{@|RtAxiCqDzMzAhxAb|@pOjBr\\y@pM`Dzi@p]lY|]`s@p_@ra@vE|j@cGr_@dVzb@xJ~d@le@|[~R~b@li@hSfLbTxDbo@hCdd@kAhJfC`s@hn@`V|Fbq@fa@dM~Nf^xMni@|^fMvYxQhShQxe@dSvY`Dzh@dD`Mf[xYlV~@rQwLdJ[bHzDxRb\\vRpFxVeHnRpB|WvJtXtX`KzCvZqJ|YgSv]gAlYsLh~@Gd\\zG|^h\\xa@h`Axc@~[jf@rUjSz\\`]hUvBbJF|u@b]xs@prAfu@bn@|R`s@`y@bTrM`cAbZf\\pVxn@~Pf]Qp^rFjFyBnCcHoCer@tCsMxh@_i@fJg[tF_ChMCpJ_HzfEkmNhMyY`UiX`_@aSzd@{GbPqG`XdAfYeHt]b@ff@_I~UsUnLai@|IcNzOaHz\\qB~V}Gf]sYpiA{Vn^sCrUcMfN|BhgAnA~b@{Kfb@oBfByE\\kh@l^}A?{{@|BcS|`Ak{BvKi_@rd@kxEdD_z@uFa~AedAyhHeKwqAgWu_[eCo_@kSil@qdNixT}kAoaBceCakEmoDauIsGc[_@m^dKig@tWa\\jnByi@nT{AvXxApqCbj@ta@[lKgL@uOsU{j@Yk~@nHiWhhAkdBvP{a@jIch@hZczDld@}oCo@mOsUea@kC}LuE{aB~Aow@pxBiq\\vaAmiDtW}^rnAeaAnt@}vAfnA}|@r^iw@vU{]zcG{~GnLwVzF{VfPuhCrOec@pbBslAz|@{y@hSuI|q@wIfM{FjTab@cK}o@|BkLrLeTlKqIje@}D^km@vDaCdVa@~IyX~X{W"},"36.915,-111.456,37.298,-113.026":{"km":221.6,"h":3.368,"p":"c|h`F|uggT_YzW_JxXa[xBmB|l@yg@dIaUf\\}BjLbK|o@kT`b@gMzF}q@vIiStI{|@zy@qbBrlAsOdc@gPthC{FzVoLvV{cGz~GwUz]s^hw@gnA||@ot@|vAsnAdaAuW|^waAliDqxBhq\\_Bnw@tEzaBjC|LrUda@n@lOmd@|oCiZbzDkIbh@wPza@ihAjdBoHhWXj~@rUzj@AtOmKfLua@ZqqCcj@qi@]mpB|h@{V~WkL|_@eA~d@lGl_@fmDdrIlhCjpEzoAbgBr`NtrTrOv_@|F`l@fWt_[dKvqAjeAroHdEtx@eAddAig@vlFwKh_@}`Aj{B}BbS?z{@m^|A]jh@gBxEgb@nB_c@zKigAoAgN}BsUbMo^rCqiAzVg]rY_W|G{\\pB{O`H}IbNoL`i@_VrUgf@~Hu]c@gYdHmVqAwQ|Gi`@`Fu\\hOyXhYoPj^gdElhN_HpJeZnEgJf[al@fo@hBjv@iBpJyGpDq^sFaXn@gv@kSwYnYj@lN|f@nb@hFbLwDlwAeDvQq_@boAc[bh@{o@|cBs_A`dAm{@dp@wObUyExO`FzhBnDxDt[dGpM~IrErL~`@vh@p\\`w@rXnrC`Dn}ArUplCvOpZzVdH|Ilo@SrOlHzL{BrUx@hKnOzEsHjE}EfKtAxIjEnCxAhNqAvGkKlG_@vCdJlGHvOvHhBpB|KdK|@hGxHdHkE~DtGuN~PpKhW{C`OpEnDfBnK|GLpBnCsBfLuFxEe@bJrDjOdThTNbi@vF`f@aI`MqE~a@m@_OfD}_@sO``@xBfHoAfC_CwKtDmTuAa@gFdVnC`XaBlYsEvJ~Cmb@kCiB{Gn`@x@t\\`y@tVxHjT`M`KxMfVdGvAhZrUvY`FdMtJvHh_@v^~PtI`Lxv@bm@le@vBza@v_@Q|L}H`IgBzItP`_@}CzKu@vVHxoByJ~_@wh@hr@uEbT`Czw@_IndAxTtw@K`TuVdh@iFhT_WhNeGfJ_Jfz@mQdn@ce@rk@gXhUaGvKsBrh@sIdq@qG|[yPdc@mScGiCfDPtLgCxEuMkB{J`GwDImPed@qZaUcPsXib@oJaQwNwc@aRiLg[oT}Gm]a[}ZiHsXmb@kGwUgLuOsPge@sHaq@}[qo@cX{^{DqRoE_CwP`AuGzD{IcB}GfCaCyQgF_GoOoEcP|FcIK_FcAuH_K"},"37.298,-113.026,36.606,-118.063":{"km":614.4,"h":7.832,"p":"eorbFv{gqTtH~J~EbAbIJbP}FnOnEfF~F`CxQ|GgCzIbBtG{DvPaAnE~BzDpRbXz^|[po@rH`q@rPfe@fLtOjGvUrXlb@|ZhHl]`[nT|GhLf[vc@`R`QvNhb@nJbPrXpZ`UlPdd@vDHzJaGtMjBfCyEQuLhCgDlSbGcQlj@z@tfBuWj_FiQf}@wHzNmd@xa@sm@tO_HlOfEbQpHfChSIz[ba@~RUdIdDpDdKLha@w_@fB{o@tp@}Ffh@wMvTaFfYaIxIw\\vGqYsAiRhGoZoDsWdKkWwLaPmAuIrD}UzX_O|FuJr@_j@}HuS~Fk]rCwJ|NtvBnpBdp@bt@|sA|_ChQfr@vY~]bm@lj@fv@vdAxWlVd|DboCr^l`@rPh`@v]vwAvt@x{Bxa@lhBvFvKvs@hv@zLpTzh@dtBhvA|hCn_AdpC~KnQ`QnL|}@`YtQ`MnPnThk@fgAf\\bY~QjGrR|AzdBcE|`@xT|l@~JrVrNbn@nn@p~DbzB|[jZpN|Dnb@`AvSnPzh@jiBpIfd@nEhx@u@xfApXr`@|H~h@tNpb@}Gj{@ZfiAtBxNhNbUlCjOgF`g@`Gjk@kEjpBhGhRzh@pb@~KdTrHrk@qA~iAh`@nyAfj@ju@fLn_@rT`X`Kpp@bGpLbJ|EzU~Aff@jb@be@d@`WpKlHjHnBhLoAte@}JpOuF~TqRjM{AjSdGjUhOzXt@jk@pGn]hcCp`FnEzR~FjdA`EbS|qEthItR`TtdCbrBpWzd@fq@j{Crc@`kCvg@pzArAdUuDxo@fA~[nX|_AfMfx@|J`V`jC~hEboAt}C`IrZvAbi@_h@xkIgXzwAgVju@sClq@bmBzdRh}ArmI|Obi@~kGtsL~tAlbBfWfQfp@tYlVfZ|H`XvLxeAtOtyDlEnUrKrVdgJ~nKl`CnfBbR~RfmEzoH`cG`uHdkEzoKrXbi@xiCnqCdg@bd@r}MzeHpNtDld@fBfSfHtvCr|Bzf@zcA`m@lq@nKvSttFdsS}DbXopA~mA_Pt`@qA~T`B~hG{Uz~Cg@|iCxDhd@|Pva@jfAjxAhKzWfEhY_CpfHmGx`AuDs@yL|d@bCrIuhJdkIauNfzQ}VpQimFbiCsd@ra@i^jo@{tRnba@oWpz@gFnl@gSdtJhkAz~RF|k@se@dcJ_dDdlPoFvf@u@|c@hDlm@fuA|aMfZps@tuBxkCtLxa@nAth@cgAz~NaHfg@omH~xTqOfy@ub@|dAiBvUY|cDmB~YsvG`mb@mzBt~FkeE`nIsjFncH}k@j~@c`I~bJuRlMk|A`n@gwA`[mNGyvDyf@oZbCejAbWqRlVrN`O`FfLxN~iALvRoHvj@tExVtoPhnUha@ts@~k@pg@v^jErG~D~ClKjB`_@zChGtNlFt[}B|m@fLjPc@jg@qRnj@hCdHbBzWzSv[zL~Xf_@dDvJIfXwLzQFxIdV`WtOlw@lb@pa@tIbGr[dFvi@|_@fh@`Nn`@x\\jy@jlAxtCtfA|ZdTjVjGzVvTt`@hQrO~BnFxEzYpo@bNnJzRny@bm@_`@zbCxdEhOth@hQd[|EjSt|@`pA@bRqP|h@yFlf@Uzb@nKz}@{Ttx@uDng@xBrPfTzT|rF`rH~{EpaCv}@`V~aArGp|@`OvWv@|pCdn@vo@rHxlBpo@rjAhl@ze@v`Av]nX|O~CzB|ET|Ov]xVnkAha@`rBxSbn@~L`d@lBzMrFrTiC`R`L|NhCjNzUbYbMrMbUdQhNnB|HqBrTdAzHvTjLjDfHeAxNcStSoJpu@_Dj{@nNji@`I`j@sAn\\vEb_@lc@xiO|GjkAcS|yAxUnc@nEbQyB~Dmg@bKiYzdAvClP_CtVhDvKC~TpIpHfLlAm@bNrIpI@zJmNzQgDtKqGzEaT`x@}DzAgLmB}QlI{S_C_CtCdD`KeC|L`BpGvK`ChIwErKhKxFsF~KzDnCjEwD|Q`AzBrRaNhEt@vArDwA`FmJl@uEzJqKhEjAj_@yLlIiEnPvC~XyJlk@|CbPKvViOvSoL}AwGhDuArE|AhK{JtLiEjPip@vM{^pVcMlU{O|IgAhGnS`q@hlBl|Dx_@p\\tm@jZnwBj}Anf@lr@~\\ndAOz`@mCjQwX|TsXha@gXrt@uf@~{GgqA`gCkaAx{@aa@ny@uu@~z@q^xTwpAtWwlBhYip@fWmwK~`Haj@dy@oaCliCetA|eAw^lh@og@xpAy`@`l@chEp`KoFj_@]deAyLbeBcPfjA]lxBsyAhBihAbb@yAcA"},"36.606,-118.063,37.958,-119.122":{"km":196.5,"h":2.486,"p":"{rl~EzdroUq@jCmLpEq_AfT{p@xYquAzv@_xCbnAat@tOmrDldDmb@bj@kfDpuBuu@dl@emInxFojBvbAszAd`Bik@jb@wxIfsAwlLeKcuDkd@s_FsRouDlS{]|Tw\\jJeyGv{AovF~rDil@|e@g}AvA}MjCmfJ~~I_qH`~Ce|ApSeiFjxBcuD`BXnlDuyAABvfF{Cbc@_xD`fNoMrX_UvS_sAvn@uoAbbAgTjJow@fFskAv`@c]pCo]zJioFhO_NxCiKzLeQzk@}Mb|@dAdj@iU`~@kk@hw@k_@ru@sWpKso@{ByJfCsGjHod@ldA{B|Lp@v\\mM~`@}JbkAkUv_Ay^hm@eGxUlAvdAuCzRyLjZoClUbJvxBgSbcBgl@|sBwl@`cBaoAvqAiy@~b@}MfT{yBh`MqW|eDsH~UeTf`@}VjOgb@bAwQ~Dq]pSiVhWkPrF{q@pa@ctA|U}i@x`@{j@`Qux@rOa~DvnCu]f`@aj@~RgQ|RgKhYgNfOoJj\\}TfWuz@h{AcPlLa_@tGmKbK{Ldb@q]bx@kP`Kk\\TiK`DijArdBmNbLem@dXg_@jYa~@nRcx@js@wp@p]kTrGqrNhaBul@de@yN`y@w]lKmFnDMvG"},"37.958,-119.122,37.746,-119.594":{"km":121.8,"h":2.354,"p":"srtfFt{`vULwGlFoDv]mKbHoWbMzDlQ`VtS`EzFxF~BfN_Flk@hBj[pw@t`DxCju@iFbd@mEvKi`@jOiPhLkKzNoJlDsItR_IfGaB~_@_J|f@gAxh@tDlf@}J~q@sFtKXnGbFfCdNeH~SnHnZbVb`@pIJrJaWh`@mBbIf@dKhJtQSrPpBtEfDh@bMkFjUxJdMzZrPtHpIQdP{F`Nh@pUjJrd@rFf]~IzeA\\~l@b`Anh@te@`JtcAaGfg@B`f@oKjn@tBhn@{Jrs@nK|Zu@nr@bO`k@nDx|@|Vpe@jFdz@}Ivp@Jby@aSxq@eUpM{ErW|JhRxLdH|ChGpBd_@mCv[`N`UvCb_@fIvLvt@~a@|d@p^z\\zOx^`\\dk@~ZdYz]fM`Yh@fJiCnNbHtP~g@hUzNfm@x\\|HvQhP|ZhNpB`E]rEiH|Ie@db@gHfOeM|AaCnFbW|]tLpc@iFfFsNeKmK~BoA~a@{CtMz`@dhArDtXbS`^hIro@aBdWrGfn@qNboAmK`RkXrRnArW_HhHqOmMoEg@sGtCyGnLwN}DyLnG_HCiXqQw^qBod@uXi_@iKmLzBoGpMe@jVnMnObTzd@fKnHd[rDrDzNgDxHoV|G_PMyMpLnAtZwJlVfHxc@kJtZlH~YgBr[qO`q@_Z|l@}E~T|BfPdXd[pKnGfDdIx@lT}IjYbH~Xj@zc@j`@xu@p^vh@pGpUtb@|o@rFfTzDfBl]eAdJpDjLfMtJlw@zDd@`OeJtKd@pErCzJe@xs@j[lUzDvy@hb@~DlPoCnXtBrXdXt^nTzk@jVvIrMhRfCrYvPf^xKhKSpb@dJbQxNbLnSvBvE}B~CaNxJqKrDRlKbKz@hFoFbVqQtN|M|d@cIvUdJbPoE~JaHzD_AvRmHbRlDrLzIjKlTcR~[av@b@oKuHu\\hAwJrIkMhHmCbMy\\`V}J`QyMWui@}QuTaFiSr@oGjGaCxM~L`KiC`a@tLvAoEeB_TjSIjB_GeDoKj@{DvQkJz|@saAlLyUvCa\\cDuYeSoVc`@aYcPuFqLkVG}]fHyIxEiZnH{NdDc`@dG_RkA_PjPij@`A}d@zD_Ps@}SdF{V~MqM{BqTeH}QgDg`@wTq]RwK{DoStKow@{Jyv@kf@kiBw[iT_l@m~@kRqPq@eEuEcAwCyQyC{AoEpN~Fb_@"},"37.746,-119.594,32.716,-117.161":{"km":693.7,"h":8.846,"p":"qdkeFvb}xUt@d_@zSlNnWjh@nZ`U|[xHnKrLwBfy@dB|^zO~SlAteAjP|y@zLtQqA|RrMfPt@vUjKgHd@iD{BaSeH}QcCob@tE`EfVts@eEhr@t@rRcMr^_Bf`B~K`_@wNnp@fS~SzWqHp[jWnQjAhMoJzF_Op[cAzGcL`Lab@dCqAnL|KdEz]rFrM|FfDpPuI`OF~CeHbGQ~GjGrLvAhFnGbTrF`IjIpWkNfWfJlQwNK__@tDsFzEsBzI`C`DuNnGjFbRdFhDmNdNoUxYcGfB_OqR}k@dQwFhHRlG{JzMzM~SpJ`Fu@hK~ChGeAtEnFvOJxMzGvWyDhCwLdOjHrT}[jPxBvG_BnIvJrL}DjCkHdO_D|IhGrWtAnKv_@tR`AnPgEdKwb@vNcMuAoOdQc@tL~IcHdFhC`g@na@zXvk@|JpI}OSaRbNeCrE|@rFmDrZyk@bQqJ~NkBdDqPrQqNhB{O`MyPbHwe@jUwX`Dup@jF{MpEk`@zKeQ`B_WdFmFuIkb@nHqT`JeGrCsKxI_H~ObEbC`Im@pLdMxHbBtGtMeB|CdBfH`b@}A|JrB`Edc@jEfHoTxGwHbRlKtJsFvLhAtIlFpNGrWaIrLlLzNaGdPpKhWrYhLyBbHtFpJi@jE|SdGlCdAdIzRxF`LqB~FvA|DiFdFa@`WQhOdDjEaBfGvChLwCzMbOyAxWhONhHlMfD|@v\\ok@tCoRvC{@xH`DxBaBGiEgI}Kx@mGtx@fDxGwR`OxCrKuKnF_`@lP{HdGcJbo@|Sd[yApf@tS`JoArGpG|TdBjFxC~HaB|HyPjY}H~MaTxPkBfOjEfRfPdQkC`LbGxJbAzLty@GrKhKrOfZ{GpMnAp]eIj]{@|x@lX~Vvz@z[~Y`d@hVtHsBfEsRtXeYdYr@dd@sc@lRwGln@eD~RnDf_@xs@vPpTbAzIcCbVpCdJvH|Bv^qJtGl@rXve@zZfVjEpm@Mpp@|Khq@tLzLxYrJnOOvQlExVo@~[tM|i@iFnY`Gdt@Edq@vDlQrIzYdZhUhn@vLhDh^qI~H^|`@fb@nKtEnj@vCfnA_Gre@Nl^`WnWS|jBfOpcAzRtLfG|PzT~KtGfoA`M~Q`FjPpKjWjYz]vHb\\~NlS|C|UzQz[vHdTpTbo@vStyB|}@lnBrkAzW|IfP|AjkQLvxAoGh}CfBz}@uA~{AaH~q@o]`YqFlhH`Ah|@uEz`BtChXaLl\\ig@bTmExxAzDt`@pFri@?~M`GjTjWjOvIfWpDzVm@xmCykCr{Cs{DzlRugTfxBghCnpGadIjm@edAhd@{mAb_AsdB|nCoaB`y@mUb~@ix@b}MizHtXaJjr@_FnUmIr_DgeCrk@su@|p@iV``A{n@h_@cO~_CgtAxh@k_@rl@aUb\\{Xd`E}lCrU{K~q@iLtwD@bkCv[ldD_n@lzFgWtsBoYldAu\\xt@sJlq@|@zmFmy@p`@oBp~C}c@vd@_Tjl@yHxb@tB`xBsZb}@e[~bA{@xvBw[`k@_UnhAqPjTuBjo@f@~{Csc@tf@aUri@kIt\\mD|w@a@~fCq^~_@cRrMf@jY|LhMdBhaBqTpq@mKzqAoa@twB_[xa@gBdc@iLhsJmuApi@aDrg@qMv|Ced@r`AuBlo@_JnLyDx`@gYh]uBjvBg[xc@{Lh\\gAzkBqXrpAcb@z{@yj@dg@se@p|J{uN`\\ww@rn@wy@tb@ya@jUmg@rMmJbYwFpOiH~~@weA|R}KthD}DlsAi]tbEF|uQw{CvrJiz@fql@{kMtOoB|g@PrUuKjWyA~T}Pl]mA|ToHxSvBzVi@lf@qGr\\gStTcXfKq`@~W}l@hb@kWr[od@~eA{fA|xCioBdM?zJhEjvBrxBpRpEpQ}BpLeIru@y~@hHiOpXe`E`FeU|b@gq@~fA{uB~h@gk@|j@cYjUoDjbAEb{BbTjqAgDbcBuf@du@s\\bu@wm@t[iRfIkOhOuk@~IaK|YePf\\wc@zQwHxd@mBdy@oXjKoHn\\kq@tF_q@dFqQfz@}aAfhAgf@rh@iAhZaEpb@vClf@{ApKsB`NyIj[_e@|]}]lWgv@|GgHrd@}Upx@cjArbAqvB~s@}o@fz@mPjvB{vApn@eM~`BkdAp[}BfcAxLbd@aHhf@zCtTsDpe@m\\`n@esAny@o`ArqAgj@v_Bmh@hiAuQxr@eTf~Aw~@xe@{M~I_Gv^wc@d^}lAt\\qd@rL_x@zQwe@`Sq[vs@o]bl@yeA|u@mi@~oAkmA`e@u[~f@{|@r`@oUphAeeAxi@g^ffD}pDxE{NdK_gAjUos@V}cAxX}j@jCew@`EgPjhAioAp`A}m@dvAa_C`Y{VpVu`@va@qOxp@caAzl@i^v[_s@~MyHxaD}m@nv@a\\xdA}kBvqAqlArd@ay@bL{b@|P{Pn`@aBz^gPpY}Aj_@eIli@oAz]xDhi@tYjc@hLb[kSrZcpAt\\qeAdAecAzBuRhVcm@hGcZdTgl@zo@uw@daBgxAtQsWnj@ej@~VqPhn@eOdOcJvjA}bBzzEgvCxe@{u@vm@aq@deCgoFr_@abAt_@ek@jbAouBzYw|@tVoc@jdBo{DzIse@jHeQ|nCqoCpnDyyDv{@_v@nfA}p@tr@ecB|PsOrZyK|HgJtq@qlCfxCaxE|WgTnpCi~Apg@qh@jo@eQnzEqmDpYy\\xqAukAh_@}d@du@{eBdWk|@zN}QxLyH`NuC`kBf@pwAfFfoAa@xw@rKz\\VlPqGxReYtN_KrxByr@~XcDfWbBnQ~FlkBftAzYfEtPiE~HoInj@eeAlr@uhBnj@ogAx_@wh@rZyk@p]gVtReTr{@ch@leCwbAfd@yXxVwTbt@s}BdVm]rn@uuArwBgpDpzC_uEtPsKz`@oCtQwHzpBmgCxaCgbBby@wiAv`B{kAvd@aShY_f@`zAqcBhHeEpl@mMns@e`@pNkS`Tsy@lKiQpvBubBjaA{p@b|BuaAbe@cEjdA}b@xbHguDphG}pArcBoaAdw@wQxcA}iAlJcGjzBgUp`Duy@beEaa@fd@eOnd@ai@n}@gc@~Xe@js@zO`zEpTrn@t[zb@xF|PuArh@iQxr@iDzNoItv@mu@j|@qo@t`Aae@z^wE|eA~H`dCeb@~t@ky@pj@evAlsBcaBd@qQbf@G"},"32.716,-117.161,33.942,-118.409":{"km":201.2,"h":2.496,"p":"cxtfEz_bjUOzOyr@PiLfPoyApnAgl@bxAwr@|w@_eCjb@oaAsHuh@nG}aAxg@kcAfu@ak@jk@wMpHcn@hCgq@jTyN\\k_@aFqm@i[k`FqUyv@eSiUj@{z@tf@wa@pg@ma@bOi_@|Gou@vCi|BxV{vCtw@yzBfUkMnIs~@heAiO`Hal@lLq|An}@ijG|qA{{CldBu|Cx|Awp@xWec@fDkaCrdAss@hf@ycCzmBcIzOuQrt@_L`Sms@xa@ot@nPiMdHirAvuAgOjd@oGbJse@rSmcBtnAox@xhA_aC|aBcoB`fC_NrGed@~CcQzKa{CnuEqwBfpDwn@tuAaVr]mk@`oBiIbOwu@tj@ujCzeAox@pe@qVnWw\\|TyZxl@m[hb@ei@`dAqv@poBcs@~nAcQpFiVuBulButAaV}H{XwAeY`EgwBfr@wKrHaTdZ_LxFmT\\ad@eFccA|OiQxJoJ`SwFhh@eFvPoJ`My\\vVqg@xp@{b@bpAaq@tjAuJjqAkLpg@cGdq@}f@rdAsFnn@yN~e@yDne@gd@naB_Fvi@aGlTsMdPc]fO{MnN}Nvc@}a@tk@wYhtAy]bm@{VvOow@xLmP~HwjApeBgeCfwBcB`IYnwAaDtWusAlgEa`Cb{Ce|ApbCc~EplGoEnWlAfn@aB~uEeEnKkItHqc@xJkNdK{cBvgCiCxQu@rqBoPxe@cKzgAsWdn@yMtm@cChuAiIb[qXlb@wa@bgAkBt]lFhk@Fhf@iDhbDkHfPyoBjnBcjAreB_Lpe@kBj{Bsp@x~C{J~MijAdx@}tAxuBuLvI{gBz@g`AsKws@yBip@|@eVmG?~tEnCpk@bM_@"}}/*BAKED*/;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-// id, name, lat, lon, region, quiet, note, wikipedia title, price tier (H/M/L)
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// id, name, lat, lon, region, quiet, note, wikipedia title, price tier
 const PL=[
-['BER','Berlin',52.52,13.405,'X',0,'Home base.','Berlin','M'],
-['VIE','Vienna',48.2082,16.3738,'X',0,'Alternative home airport.','Vienna','M'],
+['BER','Berlin',52.52,13.405,'X',0,'Alternative home airport.','Berlin','M'],
+['VIE','Vienna',48.2082,16.3738,'X',0,'Home base. Flights leave from and return to Vienna (VIE).','Vienna','M'],
 ['NYC','New York City',40.7128,-74.006,'E',0,'Skip the car here and pick it up when you leave. Quieter corners: Brooklyn Heights, Governors Island, the High Line at opening time.','New_York_City','H'],
 ['HUD','Hudson Valley (Beacon)',41.5048,-73.9696,'E',1,'Dia:Beacon, Storm King sculpture park and river hikes. An easy detour north of the city.','Beacon,_New_York','M'],
 ['MYS','Mystic, CT',41.3543,-71.9665,'E',0,'Seaport village. Stonington Borough next door is much quieter.','Mystic,_Connecticut','M'],
@@ -228,19 +252,98 @@ const PL=[
 ['LJA','La Jolla',32.8328,-117.2713,'W',0,'Sea lions, coves and the Torrey Pines hike.','La_Jolla','H']
 ].map(([id,n,la,lo,r,g,t,w,c])=>({id,n,la,lo,r,g,t,w,c}));
 const byId=Object.fromEntries(PL.map(p=>[p.id,p]));
-const AP=[['BER',52.366,13.503],['VIE',48.11,16.57],['MUC',48.35,11.79],['FRA',50.04,8.56],['NYC',40.64,-73.78],['BOS',42.366,-71.01],['PWM',43.646,-70.309],['BGR',44.807,-68.828],['LAX',33.94,-118.41],['SFO',37.62,-122.38],['SAN',32.73,-117.19],['LAS',36.08,-115.15],['SLC',40.79,-111.98],['PDX',45.59,-122.6],['JAC',43.6,-110.74],['BOI',43.56,-116.22],['DEN',39.86,-104.67],['PHX',33.43,-112.01],['SEA',47.45,-122.31]];
-const DRAFT=[['BER',0],['NYC',3,'flight'],['NPT',2],['HYA',0],['NAN',2,'ferry'],['HYA',0,'ferry'],['BOS',2],['PWM',1],['CAM',1],['ACA',3],['BOSA',0],['LAX',2,'flight'],['OJA',1],['BSR',2],['SFO',2],['MEN',1],['RED',2],['BRK',1],['CRL',1],['BOI',1],['GTE',2],['YEL',3],['MOA',2],['CRF',1],['ESC',1],['BRY',1],['PGA',2],['ZIO',2],['LPN',1],['MAM',1],['YOS',2],['SAN',2],['LAXA',0],['VIE',0,'flight']];
-const KEY='usa-roadtrip-real-v1',RKEY='usa-roadtrip-routes-v1',IKEY='usa-roadtrip-img-v1';
+// day ideas: one line per day spent at the stop
+const IDEAS={
+NYC:['Walk the Brooklyn Bridge early, then Dumbo and the Brooklyn Heights Promenade','Ferry to Governors Island, then the High Line and Chelsea Market','Central Park by bike, the Met or MoMA, sunset from Top of the Rock or Summit','Greenwich Village and SoHo on foot, pizza at Joe\'s, a jazz club at night'],
+HUD:['Dia:Beacon in the morning, Storm King sculpture park in the afternoon','Hike Breakneck Ridge or the gentler Mount Beacon incline'],
+MYS:['Mystic Seaport museum, then pizza and a walk through Stonington Borough'],
+BLK:['Bike to Mohegan Bluffs and the Southeast Lighthouse','Beach day at Crescent Beach, sunset at Ballard\'s'],
+NPT:['Cliff Walk from Easton\'s Beach at 8 am, then one mansion (The Breakers)','Ocean Drive loop by bike, lobster rolls, a drive to Little Compton'],
+LCO:['Sakonnet Point and the vineyard, coffee at the Commons'],
+PVD:['Federal Hill food walk and the RISD Museum'],
+BOS:['Freedom Trail through the North End, cannoli at Modern Pastry','Harvard and Cambridge, then Beacon Hill and a sunset sail from Long Wharf','Arnold Arboretum in the morning, Seaport and a Harbor Islands ferry'],
+HYA:['Ferry day: leave the car at the dock'],
+NAN:['Bike to Sconset along the bluff path and Sankaty Head lighthouse','Madaket Beach sunset, whaling museum in town'],
+MVY:['Aquinnah cliffs and Menemsha for fish and the sunset','Edgartown and the Oak Bluffs gingerbread cottages'],
+CHA:['Seal boat from Chatham, Cape Cod National Seashore beaches','Dunes of Provincetown, Wellfleet oysters'],
+RPT:['Halibut Point quarries and Bearskin Neck','Crane Beach and fried clams in Essex'],
+PSM:['Strawbery Banke streets and Prescott Park'],
+KBP:['Ocean Avenue walk, Goose Rocks beach'],
+PWM:['Portland Head Light and Fort Williams, lobster on the wharf','Old Port food crawl, ferry to Peaks Island'],
+CAM:['Mount Battie at sunset, an afternoon on a windjammer','Rockland and the Owls Head lighthouse'],
+STO:['Kayak among the Deer Isle islands','Ferry to Isle au Haut for a wild coastal hike'],
+ACA:['Ocean Path from Sand Beach to Otter Cliffs, popovers at Jordan Pond','Bike the carriage roads, Bubble Rock and the Jordan Pond loop','Cadillac sunrise (reservation), then the quiet Schoodic side'],
+SCH:['Schoodic Loop Road by bike, Schoodic Point at high tide'],
+LUB:['West Quoddy Head, Bold Coast Trail cliffs','Puffin boat to Machias Seal Island'],
+WMT:['Kancamagus Highway, Sabbaday Falls and Lincoln Woods','Hike Arethusa Falls or drive up Mount Washington'],
+STW:['Smugglers\' Notch, Ben & Jerry\'s in Waterbury'],
+LAX:['Griffith Observatory and the Hollywood sign hike, tacos in Silver Lake','Getty Center, then Venice canals and Santa Monica at sunset'],
+MAL:['El Matador at low tide, Point Dume walk'],
+OJA:['Ojai Meadows, Meditation Mount at the pink moment','Hike Shelf Road, soak at a hot spring'],
+SBA:['Old Mission and State Street, Funk Zone wine tasting','Hike Inspiration Point, Butterfly Beach sunset'],
+LAL:['Wine tasting in Los Alamos and Ballard'],
+SLO:['Montaña de Oro bluff trail, Bubblegum Alley'],
+CAB:['Moonstone boardwalk, elephant seals at Piedras Blancas','Hearst Castle tour'],
+BSR:['Drive Highway 1 slowly: Bixby Bridge, Pfeiffer Beach','McWay Falls, Partington Cove, dinner at Nepenthe'],
+CAR:['Point Lobos at opening, Carmel beach in the afternoon','17-Mile Drive and the Monterey Bay Aquarium'],
+SCZ:['Redwoods in Henry Cowell, surfers at Steamer Lane'],
+PES:['Año Nuevo elephant seals, Pigeon Point lighthouse','Bean Hollow and Pescadero farm stands'],
+SFO:['Golden Gate Bridge on foot or bike to Sausalito, ferry back','Mission District murals and Dolores Park, Lands End trail at sunset','Muir Woods early (reservation) or Alcatraz'],
+PRS:['Tomales Point elk trail, oysters at Marshall','Point Reyes lighthouse and Drakes Beach'],
+SON:['Highway 1 cliff drive, seals at Goat Rock'],
+MEN:['Mendocino Headlands walk, Russian Gulch falls trail','Glass Beach and the Skunk Train'],
+LOS:['Black Sands Beach, King Range trail'],
+RED:['Fern Canyon (permit) and Gold Bluffs Beach elk','Avenue of the Giants or the Jedediah Smith Stout Grove','Kayak the Smith River, Lady Bird Johnson Grove'],
+BRK:['Natural Bridges and Secret Beach viewpoints'],
+BAN:['Face Rock at low tide, Coquille River lighthouse'],
+FLO:['Sandboard the dunes, Heceta Head lighthouse'],
+CNB:['Haystack Rock tide pools, Ecola State Park'],
+PDX:['Food carts and Powell\'s Books, Multnomah Falls in the Gorge'],
+CRL:['Rim Drive (as far as open), Watchman Peak at sunset'],
+BND:['Smith Rock Misery Ridge hike, Deschutes river float'],
+PHL:['Painted Hills overlooks in late light'],
+BOI:['Boise River greenbelt and a long dinner'],
+CMO:['Lava tube caves and the Inferno Cone'],
+GTE:['Moose-Wilson Road at dawn, String Lake paddle','Jenny Lake boat and the Inspiration Point hike'],
+YEL:['Old Faithful, Grand Prismatic from the Fairy Falls overlook','Grand Canyon of the Yellowstone, Artist Point','Lamar Valley at dawn for wolves and bison'],
+LAM:['Lamar Valley wildlife at dawn and dusk'],
+SLC:['Antelope Island bison, Great Salt Lake sunset'],
+MOA:['Delicate Arch at sunset (timed entry may apply)','Canyonlands: Mesa Arch sunrise, Island in the Sky, or the quiet Needles'],
+CRF:['Hickman Bridge, Capitol Gorge, pie at Gifford Homestead','Cathedral Valley loop (high clearance)'],
+ESC:['Lower Calf Creek Falls hike, Highway 12 Hogsback'],
+BRY:['Sunrise at Bryce Point, Navajo Loop and Queen\'s Garden','Fairyland Loop for quiet hoodoos'],
+PGA:['Canyon X slot canyon tour, Horseshoe Bend at sunrise','Lake Powell kayak to Antelope Canyon from the water'],
+MON:['Valley Drive and sunset at the View'],
+GCN:['North Rim viewpoints (check what is open)'],
+ZIO:['Riverside Walk and the Narrows (first shuttle)','Kolob Canyons drive and Taylor Creek trail, Canyon Overlook at sunset'],
+KOL:['Taylor Creek to Double Arch Alcove'],
+LAS:['Valley of Fire at sunrise, the Strip at night'],
+DVL:['Zabriskie Point at sunrise, Badwater, out before noon'],
+LPN:['Mobius Arch at sunrise under Mount Whitney, Whitney Portal drive'],
+MAM:['South Tufa at Mono Lake at sunset, June Lake loop','Devils Postpile and Rainbow Falls'],
+YOS:['Tioga Road (if open), Olmsted Point and Tuolumne Meadows','Mist Trail to Vernal Fall, Tunnel View and Glacier Point at sunset','Valley floor by bike, Mariposa Grove sequoias'],
+SEQ:['General Sherman tree, Moro Rock, Kings Canyon scenic byway'],
+JTR:['Hidden Valley and Cholla Garden at sunrise, stars at night'],
+ANZ:['Galleta Meadows sculptures, slot canyon hike'],
+SAN:['La Jolla Cove sea lions, Torrey Pines hike','Balboa Park, Little Italy, sunset at Sunset Cliffs'],
+LJA:['Kayak the La Jolla caves, Windansea beach']};
+const AP=[['VIE',48.11,16.57],['BER',52.366,13.503],['MUC',48.35,11.79],['FRA',50.04,8.56],['NYC',40.64,-73.78],['BOS',42.366,-71.01],['PWM',43.646,-70.309],['BGR',44.807,-68.828],['LAX',33.94,-118.41],['SFO',37.62,-122.38],['SAN',32.73,-117.19],['LAS',36.08,-115.15],['SLC',40.79,-111.98],['PDX',45.59,-122.6],['JAC',43.6,-110.74],['BOI',43.56,-116.22],['DEN',39.86,-104.67],['PHX',33.43,-112.01],['SEA',47.45,-122.31]];
+const DRAFT=[['VIE',0],['NYC',3,'flight'],['NPT',2],['HYA',0],['NAN',2,'ferry'],['HYA',0,'ferry'],['BOS',2],['PWM',1],['CAM',1],['ACA',3],['BOSA',0],['LAX',2,'flight'],['OJA',1],['BSR',2],['SFO',2],['MEN',1],['RED',2],['BRK',1],['CRL',1],['BOI',1],['GTE',2],['YEL',3],['MOA',2],['CRF',1],['ESC',1],['BRY',1],['PGA',2],['ZIO',2],['LPN',1],['MAM',1],['YOS',2],['SAN',2],['LAXA',0],['VIE',0,'flight']];
+const KEY='usa-roadtrip-real-v1',RKEY='usa-roadtrip-routes-v2',IKEY='usa-roadtrip-img-v1';
 let un=0;const uid=()=>Date.now().toString(36)+(un++);
 const mk=(k,nt,m)=>{const p=byId[k];return{u:uid(),k,n:p.n,la:p.la,lo:p.lo,nt,m:m||'drive'}};
-const draft=()=>({start:'2027-05-15',pax:2,stops:DRAFT.map(a=>mk(...a))});
-let S=ls.get(KEY);if(!S||!Array.isArray(S.stops))S=draft();S.pax=S.pax||2;
-const RC=ls.get(RKEY)||{},IMG=ls.get(IKEY)||{};let sel=null;const hist=[];
+const draft=()=>({start:'2027-05-15',pax:2,notes:{},stops:DRAFT.map(a=>mk(...a))});
+let S=ls.get(KEY);if(!S||!Array.isArray(S.stops))S=draft();S.pax=S.pax||2;S.notes=S.notes||{};
+// both flights from and to Vienna
+S.stops.forEach(s=>{if(s.k==='BER'){const v=byId.VIE;Object.assign(s,{k:'VIE',n:v.n,la:v.la,lo:v.lo})}});
+const RC={...(ls.get(RKEY)||{}),...BAKED},IMG=ls.get(IKEY)||{};let sel=null;const hist=[];
 const isEU=s=>s.lo>-40;
 const reg=s=>s.k&&byId[s.k]?byId[s.k].r:(s.lo>-95?'E':'W');
 const hav=(a,b)=>{const r=Math.PI/180,x=Math.sin((b.la-a.la)*r/2)**2+Math.cos(a.la*r)*Math.cos(b.la*r)*Math.sin((b.lo-a.lo)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
 const rk=(a,b)=>[a.la,a.lo,b.la,b.lo].map(v=>(+v).toFixed(3)).join(',');
-function leg(a,b,m){const d=hav(a,b);if(m==='flight')return{km:d,h:d/820+.6};if(m==='ferry')return{km:d*1.15,h:d*1.15/32+.25};const r=RC[rk(a,b)];if(r&&!r.fail)return{km:r.km,h:r.h,real:1,g:r.g};return{km:d*1.25,h:d*1.25/85}}
+const DEC={};
+function dec(s){if(DEC[s])return DEC[s];let i=0,la=0,lo=0;const o=[];while(i<s.length){for(let k=0;k<2;k++){let sh=0,r=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(k)lo+=d;else la+=d}o.push([lo/1e5,la/1e5])}return DEC[s]=o}
+function leg(a,b,m){const d=hav(a,b);if(m==='flight')return{km:d,h:d/820+.6};if(m==='ferry')return{km:d*1.15,h:d*1.15/32+.25};const r=RC[rk(a,b)];if(r&&r.p)return{km:r.km,h:r.h,real:1,g:dec(r.p)};return{km:d*1.25,h:d*1.25/85}}
 const fh=h=>{const m=Math.round(h*60/5)*5;return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'')};
 const fk=k=>Math.round(k).toLocaleString('en-US');
 const eur=v=>'€'+(Math.round(v/10)*10).toLocaleString('de-DE');
@@ -255,44 +358,59 @@ const fprice=(a,b)=>{if(isEU(a)||isEU(b))return[350,750];const d=hav(a,b);return
 const TIER={H:[250,450],M:[150,280],L:[100,180]};
 const clean=n=>n.replace(/\s*\(.*?\)/g,'').replace(/ & .*/,'');
 
-function plan(){const st=S.stops,out=[],legs=[];let c=0,dh=0,km=0,fl=0,nE=0,nW=0,real=0,drv=0;
- st.forEach((s,i)=>{let L=null;if(i){const p=st[i-1];L=leg(p,s,s.m);if(s.m==='drive'){dh+=L.h;km+=L.km;drv++;if(L.real)real++}if(s.m==='flight'){fl++;if(isEU(s))c+=1}legs.push({p,s,L,m:s.m})}
+function plan(){const st=S.stops,out=[],legs=[];let c=0,dh=0,km=0,fl=0,nE=0,nW=0;
+ st.forEach((s,i)=>{let L=null;if(i){const p=st[i-1];L=leg(p,s,s.m);const dep=addD(d0(),c);if(s.m==='drive'){dh+=L.h;km+=L.km}if(s.m==='flight'){fl++;if(isEU(s))c+=1}legs.push({p,s,L,m:s.m,dep})}
   const arr=addD(d0(),c);c+=isEU(s)?0:s.nt;const dep=addD(d0(),c);if(!isEU(s))reg(s)==='E'?nE+=s.nt:nW+=s.nt;out.push({s,L,arr,dep,i})});
- return{out,legs,days:c+1,dh,km,fl,nE,nW,real,drv}}
-
+ return{out,legs,days:c+1,dh,km,fl,nE,nW}}
 function save(){ls.set(KEY,S)}
 function commit(fn){hist.push(JSON.stringify(S));if(hist.length>80)hist.shift();fn();save();render(true)}
 
-// ---------- map
-const map=L.map('map',{zoomSnap:.5,worldCopyJump:true}).setView([39.5,-96],4);
+// ---------- 3D map
 const esri=n=>`https://server.arcgisonline.com/ArcGIS/rest/services/${n}/MapServer/tile/{z}/{y}/{x}`;
-const base={'Map':L.tileLayer(esri('World_Topo_Map'),{attribution:'Tiles © Esri, HERE, Garmin, USGS, NPS',maxZoom:19}),
- 'Streets':L.tileLayer(esri('World_Street_Map'),{attribution:'Tiles © Esri, HERE, Garmin, USGS',maxZoom:19}),
- 'Satellite':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Imagery © Esri, Maxar, Earthstar Geographics',maxZoom:19}),
- 'Terrain':L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors, SRTM | © OpenTopoMap (CC-BY-SA)',maxZoom:17})};
-base.Map.addTo(map);L.control.layers(base,null,{position:'topright'}).addTo(map);L.control.scale({imperial:false}).addTo(map);
-const lyLines=L.layerGroup().addTo(map),lyDots=L.layerGroup().addTo(map),lyStops=L.layerGroup().addTo(map);
-const marks={};
-const lblZoom=()=>map.getContainer().classList.toggle('showlbl',map.getZoom()>=6.5);map.on('zoomend',lblZoom);
-function gc(a,b,n=60){const r=Math.PI/180,f1=a.la*r,l1=a.lo*r,f2=b.la*r,l2=b.lo*r,d=hav(a,b)/6371,o=[];if(d<1e-6)return[[a.la,a.lo],[b.la,b.lo]];
- for(let i=0;i<=n;i++){const f=i/n,A=Math.sin((1-f)*d)/Math.sin(d),B=Math.sin(f*d)/Math.sin(d),x=A*Math.cos(f1)*Math.cos(l1)+B*Math.cos(f2)*Math.cos(l2),y=A*Math.cos(f1)*Math.sin(l1)+B*Math.cos(f2)*Math.sin(l2),z=A*Math.sin(f1)+B*Math.sin(f2);o.push([Math.atan2(z,Math.hypot(x,y))/r,Math.atan2(y,x)/r])}return o}
-const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-function drawLines(P){lyLines.clearLayers();P.legs.forEach(({p,s,L,m})=>{
- const pts=m==='flight'?gc(p,s):L.g||[[p.la,p.lo],[s.la,s.lo]];
- const st=m==='flight'?{color:'#3b5bbf',weight:2.5,dashArray:'8 7'}:m==='ferry'?{color:'#0f7d66',weight:3,dashArray:'2 7'}:{color:'#df3f28',weight:4,opacity:L.real?.9:.55,dashArray:L.real?null:'1 8'};
- if(m==='drive')window.L.polyline(pts,{color:'#fff',weight:7,opacity:.7}).addTo(lyLines);
- window.L.polyline(pts,st).bindTooltip(`${esc(p.n)} → ${esc(s.n)}<br>${m} · ${fk(L.km)} km · ${fh(L.h)}${L.real?'':' (estimate)'}`,{sticky:true}).addTo(lyLines)})}
-function drawMarks(P){lyStops.clearLayers();lyDots.clearLayers();for(const k in marks)delete marks[k];
- const inR=new Set(S.stops.map(s=>s.k)),fg=$('#fgem').checked,fi=$('#fico').checked;
- PL.filter(p=>p.r!=='X'&&!inR.has(p.id)&&(p.g?fg:fi)).forEach(p=>{
-  L.circleMarker([p.la,p.lo],{radius:6,color:'#fff',weight:1.5,fillColor:p.g?'#0f7d66':'#6f6a5e',fillOpacity:1}).bindTooltip(esc(p.n)).bindPopup(()=>card({...p,k:p.id}),{maxWidth:320,minWidth:300,autoPanPaddingTopLeft:[20,110]}).addTo(lyDots)});
- P.out.filter(o=>!isEU(o.s)).forEach(o=>{const s=o.s;
-  const m=L.marker([s.la,s.lo],{icon:L.divIcon({className:'nic'+(s.u===sel?' on':''),html:o.i,iconSize:[24,24]}),zIndexOffset:s.u===sel?1000:o.i})
-   .bindTooltip(esc(s.n),{permanent:true,direction:'right',offset:[12,0],className:'lbl'}).bindPopup(()=>card({...s,i:o.i,arr:o.arr,dep:o.dep}),{maxWidth:320,minWidth:300,autoPanPaddingTopLeft:[20,110]}).addTo(lyStops);
-  m.on('click',()=>{sel=s.u;renderList(plan());});marks[s.u]=m});
- lblZoom()}
+const DEM={type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:14,attribution:'Terrain: AWS Terrain Tiles (Mapzen)'};
+let S3D=true,SAT=false,ready=false;
+const map=new maplibregl.Map({container:'map',center:[-96,40],zoom:3.2,pitch:0,maxPitch:80,attributionControl:{compact:true},
+ style:{version:8,projection:{type:'globe'},
+  sources:{topo:{type:'raster',tiles:[esri('World_Topo_Map')],tileSize:256,maxzoom:19,attribution:'Tiles © Esri, HERE, Garmin, USGS, NPS'},
+   sat:{type:'raster',tiles:[esri('World_Imagery')],tileSize:256,maxzoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'},
+   dem:DEM,hs:{...DEM}},
+  layers:[{id:'topo',type:'raster',source:'topo'},{id:'sat',type:'raster',source:'sat',layout:{visibility:'none'}},
+   {id:'hill',type:'hillshade',source:'hs',paint:{'hillshade-exaggeration':.3,'hillshade-shadow-color':'#5a4a3a'}}],
+  terrain:{source:'dem',exaggeration:1.5},
+  sky:{'sky-color':'#6fc3f0','horizon-color':'#ffe3b8','fog-color':'#fff1dc','sky-horizon-blend':.5,'horizon-fog-blend':.6,'fog-ground-blend':.3,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,5,1,7,0]}}});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');
+map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
+map.on('zoom',()=>map.getContainer().classList.toggle('lbls',map.getZoom()>=6));
+window.tripMap=map;
+const fc=f=>({type:'FeatureCollection',features:f});
+map.on('load',()=>{
+ map.addSource('route',{type:'geojson',data:fc([])});map.addSource('dots',{type:'geojson',data:fc([])});
+ map.addLayer({id:'r-case',type:'line',source:'route',filter:['==',['get','m'],'drive'],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],3,4,10,9],'line-opacity':.85}});
+ map.addLayer({id:'r-drive',type:'line',source:'route',filter:['all',['==',['get','m'],'drive'],['==',['get','real'],1]],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#ff5a36','line-width':['interpolate',['linear'],['zoom'],3,2.5,10,5]}});
+ map.addLayer({id:'r-est',type:'line',source:'route',filter:['all',['==',['get','m'],'drive'],['==',['get','real'],0]],paint:{'line-color':'#ff5a36','line-width':3,'line-dasharray':[1,2]}});
+ map.addLayer({id:'r-ferry',type:'line',source:'route',filter:['==',['get','m'],'ferry'],paint:{'line-color':'#12a39a','line-width':3,'line-dasharray':[1,2]}});
+ map.addLayer({id:'r-flight',type:'line',source:'route',filter:['==',['get','m'],'flight'],paint:{'line-color':'#2f6fde','line-width':2.5,'line-dasharray':[3,2]}});
+ map.addLayer({id:'dots',type:'circle',source:'dots',paint:{'circle-radius':['interpolate',['linear'],['zoom'],3,4,10,8],'circle-color':['case',['==',['get','g'],1],'#12a39a','#8a8275'],'circle-stroke-color':'#fff','circle-stroke-width':1.5}});
+ let tip=null;
+ map.on('mouseenter','dots',e=>{map.getCanvas().style.cursor='pointer';const f=e.features[0];tip=new maplibregl.Popup({closeButton:false,offset:10,className:'tipp'}).setLngLat(f.geometry.coordinates).setText(byId[f.properties.id].n).addTo(map)});
+ map.on('mouseleave','dots',()=>{map.getCanvas().style.cursor='';tip?.remove()});
+ ready=true;render(true);if(!sel)view('all')});
 
-// ---------- place card with photos
+function gc(a,b,n=80){const r=Math.PI/180,f1=a.la*r,l1=a.lo*r,f2=b.la*r,l2=b.lo*r,d=hav(a,b)/6371,o=[];if(d<1e-6)return[[a.lo,a.la],[b.lo,b.la]];
+ for(let i=0;i<=n;i++){const f=i/n,A=Math.sin((1-f)*d)/Math.sin(d),B=Math.sin(f*d)/Math.sin(d),x=A*Math.cos(f1)*Math.cos(l1)+B*Math.cos(f2)*Math.cos(l2),y=A*Math.cos(f1)*Math.sin(l1)+B*Math.cos(f2)*Math.sin(l2),z=A*Math.sin(f1)+B*Math.sin(f2);o.push([Math.atan2(y,x)/r,Math.atan2(z,Math.hypot(x,y))/r])}return o}
+function drawLines(P){if(!ready)return;map.getSource('route').setData(fc(P.legs.map(({p,s,L,m})=>({type:'Feature',properties:{m,real:L.real?1:0},geometry:{type:'LineString',coordinates:m==='flight'?gc(p,s):L.g||[[p.lo,p.la],[s.lo,s.la]]}}))))}
+const markers=[],mk2={};let mClick=0;
+function drawMarks(P){if(!ready)return;markers.splice(0).forEach(m=>m.remove());for(const k in mk2)delete mk2[k];
+ const inR=new Set(S.stops.map(s=>s.k)),fg=$('#fgem').checked,fi=$('#fico').checked;
+ map.getSource('dots').setData(fc(PL.filter(p=>p.r!=='X'&&!inR.has(p.id)&&(p.g?fg:fi)).map(p=>({type:'Feature',properties:{id:p.id,g:p.g},geometry:{type:'Point',coordinates:[p.lo,p.la]}}))));
+ P.out.filter(o=>!isEU(o.s)).forEach(o=>{const s=o.s,el=document.createElement('div');el.className='nic'+(s.u===sel?' on':'');el.innerHTML=`<b>${o.i}</b><span>${esc(s.n)}</span>`;
+  el.addEventListener('click',()=>{mClick=Date.now();selStop(s.u,false)});
+  const m=new maplibregl.Marker({element:el,anchor:'left',offset:[-13,0]}).setLngLat([s.lo,s.la]).addTo(map);markers.push(m);mk2[s.u]=el})}
+
+// ---------- popups with photos
+let pop=null;
+function openPop(ll,html){pop?.remove();const P=pop=new maplibregl.Popup({maxWidth:'320px',offset:18,focusAfterOpen:false,closeOnClick:false}).setLngLat(ll).setHTML(html).addTo(map);fill(P.getElement());
+ map.once('idle',()=>{if(P.isOpen())P.setLngLat(ll)});return P}
 function links(o){const n=clean(o.n),p=o.k&&byId[o.k],a=[];
  a.push(`<a target=_blank rel=noopener href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(o.n.replace(/[()]/g,'')+' USA')}">Photos</a>`);
  a.push(`<a target=_blank rel=noopener href="https://www.google.com/maps/search/?api=1&query=${o.la},${o.lo}">Google Maps</a>`);
@@ -305,73 +423,100 @@ function links(o){const n=clean(o.n),p=o.k&&byId[o.k],a=[];
 function card(o){const p=o.k&&byId[o.k],note=p?p.t:'Your own stop.';
  const when=o.arr?(o.nt?`${fd(o.arr)} → ${fd(o.dep)} · ${o.nt} night${o.nt>1?'s':''}`:`${fd(o.arr)} · passing through`):'';
  return `<div class=pp><div class=ph data-w="${esc(p?p.w:'')}"></div><div class=pb><h3>${o.i!=null?o.i+'. ':''}${esc(o.n)}</h3>${p?`<span class="tag ${p.g?'gem':'icon'}">${p.g?'Quiet spot':'Famous spot'}</span> `:''}<small>${when}</small><p>${esc(note)}</p><div class=lk>${links(o)}</div><div class=near data-la="${o.la}" data-lo="${o.lo}"><small>Loading nearby sights…</small></div>
- <div class=row>${o.u?`<button data-a=rm data-u="${o.u}">Remove from route</button>`:`<button class=pri data-a=add data-k="${esc(o.id||o.k)}">Add to route</button>`}</div></div></div>`}
+ <div class=row>${o.u?`<button data-a=rm data-u="${o.u}">Remove from route</button><button data-a=days data-u="${o.u}">Day by day</button>`:`<button class=pri data-a=add data-k="${esc(o.k||'')}" data-n="${esc(o.n)}" data-la="${o.la}" data-lo="${o.lo}">Add to route</button>`}</div></div></div>`}
 const WC={};
-async function wiki(t){if(!t)return null;if(t in WC)return WC[t];WC[t]=fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(t)).then(r=>r.ok?r.json():null).catch(()=>null);return WC[t]}
+function wiki(t){if(!t)return Promise.resolve(null);if(!(t in WC))WC[t]=fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(t)).then(r=>r.ok?r.json():null).catch(()=>null);return WC[t]}
 async function thumb(t){if(!t)return'';if(IMG[t]!==undefined)return IMG[t];const j=await wiki(t);IMG[t]=j&&j.thumbnail?j.thumbnail.source:'';ls.set(IKEY,IMG);return IMG[t]}
 async function nearby(la,lo){try{const r=await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${la}|${lo}&ggsradius=10000&ggslimit=20&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=200`);const j=await r.json();
  return Object.values(j.query?.pages||{}).filter(p=>p.thumbnail&&!/^(List|File)/.test(p.title)).sort((a,b)=>a.index-b.index).slice(0,6)}catch(e){return null}}
-map.on('popupopen',async e=>{const el=e.popup.getElement(),ph=el.querySelector('.ph'),nr=el.querySelector('.near');if(!ph)return;
- const w=ph.dataset.w,[j,near]=await Promise.all([wiki(w),nearby(nr.dataset.la,nr.dataset.lo)]);
+const nearHTML=n=>n&&n.length?'<small>Nearby, click for more</small>'+n.map(p=>`<a target=_blank rel=noopener href="${esc(p.fullurl)}"><img alt="" loading=lazy src="${esc(p.thumbnail.source)}">${esc(p.title)}</a>`).join(''):'';
+async function fill(el){const ph=el.querySelector('.ph'),nr=el.querySelector('.near');if(!nr)return;
+ const[j,near]=await Promise.all([wiki(ph?.dataset.w),nearby(nr.dataset.la,nr.dataset.lo)]);
  const img=j&&(j.originalimage&&j.originalimage.width<2600?j.originalimage.source:j.thumbnail?.source);
  const pick=img?{src:img,href:j.content_urls?.desktop?.page}:near&&near[0]?{src:near[0].thumbnail.source,href:near[0].fullurl}:null;
- if(pick)ph.innerHTML=`<a target=_blank rel=noopener href="${esc(pick.href||'#')}"><img alt="" src="${esc(pick.src)}"><small>Photo: Wikipedia</small></a>`;
- nr.innerHTML=near&&near.length?'<small>Nearby, click for more</small>'+near.map(p=>`<a target=_blank rel=noopener href="${esc(p.fullurl)}"><img alt="" loading=lazy src="${esc(p.thumbnail.source)}">${esc(p.title)}</a>`).join(''):'';
- if(!pick)ph.remove();const pan=()=>e.popup.isOpen()&&e.popup._adjustPan&&e.popup._adjustPan();el.querySelectorAll('img').forEach(i=>i.addEventListener('load',pan,{once:true}));pan()});
-document.addEventListener('click',e=>{const b=e.target.closest('.leaflet-popup [data-a]');if(!b)return;const a=b.dataset.a;
- if(a==='add')insert(byId[b.dataset.k]?{...byId[b.dataset.k],k:b.dataset.k}:null);
- if(a==='rm')commit(()=>{S.stops=S.stops.filter(s=>s.u!==b.dataset.u)});
- if(a==='addc'){const inp=b.closest('.pp').querySelector('input');insert({n:inp.value.trim()||'My stop',la:+b.dataset.la,lo:+b.dataset.lo})}
- map.closePopup()});
+ if(ph){if(pick)ph.innerHTML=`<a target=_blank rel=noopener href="${esc(pick.href||'#')}"><img alt="" src="${esc(pick.src)}"><small>Photo: Wikipedia</small></a>`;else ph.remove()}
+ nr.innerHTML=nearHTML(near)}
+document.addEventListener('click',e=>{const b=e.target.closest('.maplibregl-popup [data-a]');if(!b)return;const a=b.dataset.a,d=b.dataset;
+ if(a==='add')insert({k:byId[d.k]?d.k:null,n:d.n,la:+d.la,lo:+d.lo});
+ if(a==='rm')commit(()=>{S.stops=S.stops.filter(s=>s.u!==d.u)});
+ if(a==='addc'){const inp=b.closest('.pp').querySelector('input');insert({n:inp.value.trim()||'My stop',la:+d.la,lo:+d.lo})}
+ if(a==='days'){tab('days');document.getElementById('g-'+d.u)?.scrollIntoView({behavior:'smooth'})}
+ pop?.remove()});
 
-// ---------- insert at cheapest point
-function insert(o){if(!o)return;commit(()=>{const st=S.stops;let best=st.length,bc=1e12;for(let i=1;i<=st.length;i++){const a=st[i-1],b=st[i];if(isEU(a)&&i>1)continue;const c=hav(a,o)+(b&&!isEU(b)?hav(o,b)-hav(a,b):b?0:0);if(c<bc){bc=c;best=i}}
+function insert(o){commit(()=>{const st=S.stops;let best=st.length,bc=1e12;for(let i=1;i<=st.length;i++){const a=st[i-1],b=st[i];if(isEU(a)&&i>1)continue;const c=hav(a,o)+(b&&!isEU(b)?hav(o,b)-hav(a,b):0);if(c<bc){bc=c;best=i}}
  const prev=st[best-1],s={u:uid(),k:o.k||null,n:o.n,la:+(+o.la).toFixed(4),lo:+(+o.lo).toFixed(4),nt:1,m:/^(NAN|MVY|BLK)$/.test(o.k||'')?'ferry':hav(prev,o)>1500?'flight':'drive'};st.splice(best,0,s);sel=s.u})}
 
-// custom stop by clicking the map
-let closedAt=0;map.on('popupclose',()=>closedAt=Date.now());
-map.on('click',async e=>{if(Date.now()-closedAt<200)return;const{lat,lng}=e.latlng;
- const pop=L.popup({maxWidth:320,minWidth:300,autoPanPaddingTopLeft:[20,110]}).setLatLng(e.latlng).setContent(`<div class=pp><div class=pb><h3>New stop here</h3><input placeholder="Name it" maxlength=60 aria-label="Stop name"><div class=row><button class=pri data-a=addc data-la="${lat}" data-lo="${lng}">Add to route</button></div><div class=near data-la="${lat}" data-lo="${lng}"></div></div></div>`).openOn(map);
- const inp=pop.getElement().querySelector('input');inp.focus();inp.addEventListener('keydown',k=>{if(k.key==='Enter')pop.getElement().querySelector('[data-a=addc]').click()});
- try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=12&lat=${lat}&lon=${lng}`);const j=await r.json(),a=j.address||{};const n=a.city||a.town||a.village||a.hamlet||a.county||j.name;if(n&&!inp.value)inp.value=n}catch(x){}
- const near=await nearby(lat,lng),nr=pop.getElement()?.querySelector('.near');if(nr&&near&&near.length){nr.innerHTML='<small>Nearby</small>'+near.map(p=>`<a target=_blank rel=noopener href="${esc(p.fullurl)}"><img alt="" src="${esc(p.thumbnail.source)}">${esc(p.title)}</a>`).join('')}});
+map.on('click',async e=>{if(Date.now()-mClick<300)return;
+ const f=map.queryRenderedFeatures(e.point,{layers:['dots']})[0];
+ if(f){const p=byId[f.properties.id];openPop([p.lo,p.la],card({...p,k:p.id}));return}
+ if(pop?.isOpen()){pop.remove();return}
+ const{lat,lng}=e.lngLat;
+ const pp=openPop([lng,lat],`<div class=pp><div class=pb><h3>New stop here</h3><input placeholder="Name it" maxlength=60 aria-label="Stop name"><div class=row><button class=pri data-a=addc data-la="${lat}" data-lo="${lng}">Add to route</button></div><div class=near data-la="${lat}" data-lo="${lng}"></div></div></div>`);
+ const inp=pp.getElement().querySelector('input');inp.focus();inp.addEventListener('keydown',k=>{if(k.key==='Enter')pp.getElement().querySelector('[data-a=addc]').click()});
+ try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=12&lat=${lat}&lon=${lng}`);const j=await r.json(),a=j.address||{};const n=a.city||a.town||a.village||a.hamlet||a.county||j.name;if(n&&!inp.value)inp.value=n}catch(x){}});
 
 // ---------- search
-let st0;$('#q').addEventListener('input',e=>{clearTimeout(st0);const v=e.target.value.trim();if(v.length<2){$('#res').hidden=true;return}st0=setTimeout(()=>search(v),450)});
+let st0,RES=[];$('#q').addEventListener('input',e=>{clearTimeout(st0);const v=e.target.value.trim();if(v.length<2){$('#res').hidden=true;return}st0=setTimeout(()=>search(v),450)});
 async function search(v){const loc=PL.filter(p=>p.r!=='X'&&p.n.toLowerCase().includes(v.toLowerCase())).slice(0,4).map(p=>({n:p.n,d:p.g?'Quiet spot':'Famous spot',la:p.la,lo:p.lo,k:p.id}));
  let geo=[];try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=us&q=${encodeURIComponent(v)}`);geo=(await r.json()).map(g=>({n:g.display_name.split(',')[0],d:g.display_name.split(',').slice(1,3).join(','),la:+g.lat,lo:+g.lon}))}catch(e){}
- const all=[...loc,...geo];window._res=all;$('#res').innerHTML=all.length?all.map((r,i)=>`<button data-i=${i}>${esc(r.n)} <small>${esc(r.d)}</small></button>`).join(''):'<button disabled>Nothing found</button>';$('#res').hidden=false}
-$('#res').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const r=window._res[+b.dataset.i];$('#res').hidden=true;$('#q').value='';
- map.flyTo([r.la,r.lo],10);map.once('moveend',()=>L.popup({maxWidth:320,minWidth:300,autoPanPaddingTopLeft:[20,110]}).setLatLng([r.la,r.lo]).setContent(card(r.k?{...byId[r.k],k:r.k,id:r.k}:{n:r.n,la:r.la,lo:r.lo})).openOn(map))});
-// add-from-search for non-curated results
-document.addEventListener('click',e=>{const b=e.target.closest('.leaflet-popup [data-a=add]');if(b&&!byId[b.dataset.k]){const ll=map._popup?.getLatLng();const h=b.closest('.pp').querySelector('h3').textContent;if(ll)insert({n:h,la:ll.lat,lo:ll.lng})}},true);
+ RES=[...loc,...geo];$('#res').innerHTML=RES.length?RES.map((r,i)=>`<button data-i=${i}>${esc(r.n)} <small>${esc(r.d)}</small></button>`).join(''):'<button disabled>Nothing found</button>';$('#res').hidden=false}
+$('#res').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const r=RES[+b.dataset.i];$('#res').hidden=true;$('#q').value='';
+ map.flyTo({center:[r.lo,r.la],zoom:11,pitch:S3D?60:0,duration:2500});map.once('moveend',()=>openPop([r.lo,r.la],card(r.k?{...byId[r.k],k:r.k}:{n:r.n,la:r.la,lo:r.lo})))});
 
-// ---------- routing (OSRM, cached)
+// ---------- routing for new legs (OSRM, cached)
 const q=[];let pumping=false,rt;
 function want(P){P.legs.forEach(({p,s,m})=>{if(m!=='drive')return;const k=rk(p,s);if(!RC[k]&&!q.some(x=>x.k===k))q.push({k,p,s})});pump()}
 async function pump(){if(pumping)return;pumping=true;
  while(q.length){const{k,p,s}=q[0];$('#status').textContent=`Loading real road routes… ${q.length} left`;
-  try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${p.lo},${p.la};${s.lo},${s.la}?overview=simplified&geometries=geojson`);
-   if(r.status===429){await new Promise(z=>setTimeout(z,4000));continue}const j=await r.json();
-   RC[k]=j.code==='Ok'?{km:j.routes[0].distance/1000,h:j.routes[0].duration/3600,g:j.routes[0].geometry.coordinates.map(([x,y])=>[+y.toFixed(4),+x.toFixed(4)])}:{fail:1};ls.set(RKEY,RC)}
+  try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${p.lo},${p.la};${s.lo},${s.la}?overview=full&geometries=polyline`);
+   if(r.status===429){await sleep(4000);continue}const j=await r.json();
+   RC[k]=j.code==='Ok'?{km:j.routes[0].distance/1000,h:j.routes[0].duration/3600,p:j.routes[0].geometry}:{fail:1};
+   const own={};for(const x in RC)if(!BAKED[x])own[x]=RC[x];ls.set(RKEY,own)}
   catch(e){$('#status').textContent='Routing service not reachable, showing estimates';q.length=0;break}
-  q.shift();clearTimeout(rt);rt=setTimeout(()=>render(false),250);await new Promise(z=>setTimeout(z,600))}
- pumping=false;if(!q.length&&$('#status').textContent.startsWith('Loading'))$('#status').textContent=''}
+  q.shift();clearTimeout(rt);rt=setTimeout(()=>render(false),250);await sleep(600)}
+ pumping=false;if($('#status').textContent.startsWith('Loading'))$('#status').textContent=''}
 
-// ---------- side panel
+// ---------- route list
 function renderList(P){let h='';
  P.out.forEach(({s,L,arr,dep},i)=>{
-  if(L){const long=s.m==='drive'&&L.h>6,p=S.stops[i-1];let x='';
+  if(L){const long=s.m==='drive'&&L.h>6,p=S.stops[i-1],ld=P.legs[i-1].dep;let x='';
    if(s.m==='drive')x=`<a target=_blank rel=noopener href="https://www.google.com/maps/dir/?api=1&origin=${p.la},${p.lo}&destination=${s.la},${s.lo}&travelmode=driving">route ↗</a>`;
-   if(s.m==='flight'){const o=nearAP(p),d=nearAP(s),dt=iso(P.out[i-1].dep),pr=fprice(p,s);x=`<span>${o}→${d} ≈ ${eur(pr[0])}–${eur(pr[1])} pp</span> <a target=_blank rel=noopener href="https://www.google.com/travel/flights?q=${encodeURIComponent(`one way flights from ${o} to ${d} on ${dt}`)}">Google Flights ↗</a> <a target=_blank rel=noopener href="https://www.kayak.de/flights/${o}-${d}/${dt}/${S.pax}adults">Kayak ↗</a>`}
+   if(s.m==='flight'){const o=nearAP(p),d=nearAP(s),dt=iso(ld),pr=fprice(p,s);x=`<span>${o}→${d} ≈ ${eur(pr[0])}–${eur(pr[1])} pp</span> <a target=_blank rel=noopener href="https://www.google.com/travel/flights?q=${encodeURIComponent(`one way flights from ${o} to ${d} on ${dt}`)}">Google Flights ↗</a> <a target=_blank rel=noopener href="https://www.kayak.de/flights/${o}-${d}/${dt}/${S.pax}adults">Kayak ↗</a>`}
    if(s.m==='ferry')x=`<a target=_blank rel=noopener href="https://www.google.com/search?q=${encodeURIComponent('ferry '+clean(p.n)+' to '+clean(s.n))}">ferry times ↗</a>`;
    h+=`<li class="leg ${s.m}"><select data-i="${i}" aria-label="How to get to ${esc(s.n)}">${['drive','ferry','flight'].map(m=>`<option${m===s.m?' selected':''}>${m}</option>`).join('')}</select><span>${fk(L.km)} km · ${fh(L.h)}${s.m==='drive'?(L.real?' <span class=real>real route</span>':' (estimate)'):''}</span>${long?'<span class=flag>long day</span>':''} ${x}</li>`}
   const eu=isEU(s),b=eu?'':busy(arr,dep),p=s.k&&byId[s.k];
-  h+=`<li class="stop${s.u===sel?' on':''}" data-i="${i}"><div class=top><div class=tw><img class=th alt="" data-w="${esc(p?p.w:'')}"><span class="num${eu?' eu':''}">${i}</span></div><div class=nm><b>${esc(s.n)}</b><small>${eu?(i?'Home · '+fd(arr):'Departure · '+fd(arr)):s.nt?fd(arr)+' → '+fd(dep):fd(arr)+' · passing through'}</small></div><div class=ctl><button data-a=up aria-label="Move up">↑</button><button data-a=down aria-label="Move down">↓</button><button data-a=del aria-label="Remove">✕</button></div></div>`+
+  h+=`<li class="stop${s.u===sel?' on':''}" data-i="${i}" id="s-${s.u}"><div class=top><div class=tw><img class=th alt="" data-w="${esc(p?p.w:'')}"><span class="num${eu?' eu':''}">${i}</span></div><div class=nm><b>${esc(s.n)}</b><small>${eu?(i?'Home · '+fd(arr):'Departure · '+fd(arr)):s.nt?fd(arr)+' → '+fd(dep):fd(arr)+' · passing through'}</small></div><div class=ctl><button data-a=up aria-label="Move up">↑</button><button data-a=down aria-label="Move down">↓</button><button data-a=del aria-label="Remove">✕</button></div></div>`+
    (eu?'':`<div class=nights><button data-a=minus aria-label="One night less">−</button><span>${s.nt} night${s.nt===1?'':'s'}</span><button data-a=plus aria-label="One night more">+</button>${b?`<em class=flag>${b}: book early</em>`:''}</div>`)+
    (s.u===sel?`<p class=note>${esc(p?p.t:'Your own stop.')}</p><div class=lk>${links({...s,arr,dep})}</div>`:'')+'</li>'});
- $('#list').innerHTML=h;
- $('#list').querySelectorAll('img.th').forEach(async im=>{const w=im.dataset.w;const u=await thumb(w);if(u)im.src=u;else im.style.visibility='hidden'})}
+ $('#list').innerHTML=h;thumbs($('#list'))}
+function thumbs(root){root.querySelectorAll('img[data-w]:not([src])').forEach(async im=>{const u=await thumb(im.dataset.w);if(u)im.src=u;else im.style.visibility='hidden'})}
+
+// ---------- day by day
+function renderDays(P){const groups=[],byStop=new Map();
+ for(let d=0;d<P.days;d++){const date=addD(d0(),d),di=iso(date);
+  const legs=P.legs.filter(l=>iso(l.dep)===di);
+  const o=P.out.find(o=>!isEU(o.s)&&o.s.nt>0&&o.arr<=date&&date<o.dep);
+  const key=o?o.s.u:'home';if(!byStop.has(key)){const g={o,days:[]};byStop.set(key,g);groups.push(g)}
+  byStop.get(key).days.push({d,date,di,legs})}
+ let h='<p class=hint>Every day of the trip, grouped by where you sleep. The ideas are suggestions; write your own plans in the notes. You can print this from "Take it along".</p>';
+ groups.forEach(g=>{const s=g.o?.s,p=s&&s.k&&byId[s.k];
+  h+=`<section class=dg id="g-${s?s.u:'home'}">`+(s?`<div class=dh data-u="${s.u}"><img alt="" data-w="${esc(p?p.w:'')}"><div><b>${g.o.i}. ${esc(s.n)}</b><small>${fd(g.o.arr)} → ${fd(g.o.dep)} · ${s.nt} night${s.nt>1?'s':''}</small></div></div>`:`<div class=dh><div><b>Home in Vienna</b></div></div>`);
+  const ideas=s?(IDEAS[s.k]||[]):[];let k=0;
+  g.days.forEach(({d,date,di,legs},j)=>{const items=[];let cls='';
+   if(legs.length){const dr=legs.filter(l=>l.m==='drive'),km=dr.reduce((a,l)=>a+l.L.km,0),hh=dr.reduce((a,l)=>a+l.L.h,0);
+    legs.forEach(l=>{if(l.m==='flight'){cls='fly';items.push(`✈ Fly ${nearAP(l.p)} → ${nearAP(l.s)}, about ${fh(l.L.h)} in the air${isEU(l.s)?', landing the next day':''}`)}
+     else items.push(`${l.m==='ferry'?'⛴ Ferry':'🚗 Drive'} ${esc(clean(l.p.n))} → ${esc(clean(l.s.n))} · ${fk(l.L.km)} km, ${fh(l.L.h)} <a target=_blank rel=noopener href="https://www.google.com/maps/dir/?api=1&origin=${l.p.la},${l.p.lo}&destination=${l.s.la},${l.s.lo}&travelmode=driving">map ↗</a>`)});
+    if(!cls)cls='trav';
+    if(dr.length>1)items.push(`Total today: ${fk(km)} km, ${fh(hh)} at the wheel`);
+    if(hh>6)items.push('<b>Long day:</b> start early and plan a lunch stop on the way');
+    if(s&&hh<3.5&&!legs.some(l=>l.m==='flight')&&ideas[k])items.push('Afternoon: '+esc(ideas[k++]));else if(s)items.push(`Evening: settle in at ${esc(clean(s.n))}`)}
+   else if(s)items.push(ideas[k]?esc(ideas[k++]):'Free day: sleep in, wander, or explore something nearby you found in the photos');
+   if(!s&&!legs.length)items.push('Welcome home');
+   h+=`<div class="day ${cls}"><h4>Day ${d+1} <span>· ${fd(date)}</span></h4><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul><textarea data-di="${di}" placeholder="Your notes for this day…" aria-label="Notes for ${fd(date)}">${esc(S.notes[di]||'')}</textarea></div>`});
+  h+='</section>'});
+ $('#days').innerHTML=h;thumbs($('#days'))}
+let nt0;$('#days').addEventListener('input',e=>{const di=e.target.dataset.di;if(di){const v=e.target.value;if(v)S.notes[di]=v;else delete S.notes[di];clearTimeout(nt0);nt0=setTimeout(()=>{save();$('#ta').value=JSON.stringify(S)},400)}});
+$('#days').addEventListener('click',e=>{const h=e.target.closest('.dh[data-u]');if(h)selStop(h.dataset.u,true)});
 
 function renderStats(P){
  $('#stats').innerHTML=[[P.days,'days'],[P.nE+' + '+P.nW,'nights east + west'],[fh(P.dh),'at the wheel'],[fk(P.km),'km driven'],[P.fl,'flights']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
@@ -389,48 +534,66 @@ function renderCost(P){const pax=S.pax,R=[];let fl=[0,0];const fdesc=[];
  $('#cost').innerHTML=`<p class=hint>Rough ranges in euro to plan with, not quotes. Click the links in the Route tab for real prices on your dates.</p><table>${R.map(([n,d,v])=>`<tr><td>${n}<small>${esc(d)}</small></td><td>${eur(v[0])}–${eur(v[1])}</td></tr>`).join('')}<tr class=tot><td>Total</td><td>${eur(T[0])}–${eur(T[1])}</td></tr><tr><td>Per person</td><td>${eur(T[0]/pax)}–${eur(T[1]/pax)}</td></tr></table>
  <h3>Ways to save</h3><p class=hint>Book the transatlantic part as one multi-city ticket. Pick up the West car at LAX and return it there, which avoids one-way fees. Stay in gateway towns (Springdale, Tropic, Torrey, West Yellowstone) instead of in-park lodges. Rooms are cheaper Sunday to Thursday.</p>`}
 
-function renderExp(P){const fl=P.legs.filter(l=>l.m==='flight');
- const seg=fl.map(({p,s})=>{const o=P.out.find(x=>x.s===p);return`${nearAP(p)}-${nearAP(s)}/${iso(o.dep)}`});
- const ex=fl.filter(l=>isEU(l.p)||isEU(l.s));
- $('#flinks').innerHTML=(ex.length===2?`<a class="btn pri" target=_blank rel=noopener href="https://www.kayak.de/flights/${seg.filter((x,i)=>isEU(fl[i].p)||isEU(fl[i].s)).join('/')}/${S.pax}adults">Multi-city ${esc(seg.filter((x,i)=>isEU(fl[i].p)||isEU(fl[i].s)).map(x=>x.split('/')[0]).join(' + '))} on Kayak ↗</a>`:'')+
-  fl.map(({p,s},i)=>`<a class=btn target=_blank rel=noopener href="https://www.google.com/travel/flights?q=${encodeURIComponent(`flights from ${nearAP(p)} to ${nearAP(s)} on ${seg[i].split('/')[1]}`)}">${nearAP(p)}→${nearAP(s)} ↗</a>`).join('');
+function renderExp(P){const fl=P.legs.filter(l=>l.m==='flight'),seg=fl.map(l=>`${nearAP(l.p)}-${nearAP(l.s)}/${iso(l.dep)}`);
+ const ex=fl.map((l,i)=>isEU(l.p)||isEU(l.s)?i:-1).filter(i=>i>=0);
+ $('#flinks').innerHTML=(ex.length===2?`<a class="btn pri" target=_blank rel=noopener href="https://www.kayak.de/flights/${ex.map(i=>seg[i]).join('/')}/${S.pax}adults">Multi-city ${esc(ex.map(i=>seg[i].split('/')[0]).join(' + '))} on Kayak ↗</a>`:'')+
+  fl.map(l=>`<a class=btn target=_blank rel=noopener href="https://www.google.com/travel/flights?q=${encodeURIComponent(`flights from ${nearAP(l.p)} to ${nearAP(l.s)} on ${iso(l.dep)}`)}">${nearAP(l.p)}→${nearAP(l.s)} ↗</a>`).join('');
  const parts=[];let cur=[];S.stops.forEach((s,i)=>{if(isEU(s))return;if(i&&s.m==='flight'&&cur.length){parts.push(cur);cur=[]}cur.push(s)});if(cur.length)parts.push(cur);
- const g=[];parts.forEach((pt,pi)=>{for(let i=0;i<pt.length-1;i+=9){const c=pt.slice(i,i+10);if(c.length<2)continue;const o=c[0],d=c[c.length-1],w=c.slice(1,-1).map(x=>x.la+','+x.lo).join('|');
+ const g=[];parts.forEach(pt=>{for(let i=0;i<pt.length-1;i+=9){const c=pt.slice(i,i+10);if(c.length<2)continue;const o=c[0],d=c[c.length-1],w=c.slice(1,-1).map(x=>x.la+','+x.lo).join('|');
   g.push(`<a class=btn target=_blank rel=noopener href="https://www.google.com/maps/dir/?api=1&origin=${o.la},${o.lo}&destination=${d.la},${d.lo}${w?'&waypoints='+encodeURIComponent(w):''}&travelmode=driving">${esc(clean(o.n))} → ${esc(clean(d.n))} ↗</a>`)}});
  $('#glinks').innerHTML=g.join('');$('#ta').value=JSON.stringify(S)}
 
-function render(full){const P=plan();renderStats(P);renderList(P);drawLines(P);if(full!==false)drawMarks(P);renderCost(P);renderExp(P);want(P)}
+function render(full){const P=plan();renderStats(P);renderList(P);drawLines(P);if(full!==false){drawMarks(P);renderDays(P)}renderCost(P);renderExp(P);want(P)}
 
-// ---------- events
+// ---------- selection, views, 3D, tour
+function selStop(u,fly){sel=u;const s=S.stops.find(x=>x.u===u);if(!s)return;render(true);
+ const o=plan().out.find(x=>x.s.u===u);document.getElementById('s-'+u)?.scrollIntoView({block:'nearest',behavior:'smooth'});
+ if(isEU(s))return;const show=()=>openPop([s.lo,s.la],card({...s,i:o.i,arr:o.arr,dep:o.dep}));
+ if(fly){map.stop();map.flyTo({center:[s.lo,s.la],offset:[0,120],zoom:Math.max(map.getZoom(),10.5),pitch:S3D?62:0,bearing:S3D?-20:0,duration:2200})}show()}
+function tab(t){document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!==t)}
+document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.t)));
+function view(v){document.querySelectorAll('#tools [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));pop?.remove();
+ if(v==='X')return map.flyTo({center:[-45,42],zoom:1.6,pitch:0,bearing:0,duration:2500});
+ let pts=S.stops.filter(s=>!isEU(s)&&(v==='all'||reg(s)===v));if(pts.length<2)pts=PL.filter(p=>p.r===v);
+ const b=new maplibregl.LngLatBounds();pts.forEach(s=>b.extend([s.lo,s.la]));
+ map.fitBounds(b,{padding:{top:120,bottom:50,left:50,right:70},pitch:S3D&&v!=='all'?45:0,bearing:0,duration:1800})}
+document.querySelectorAll('#tools [data-v]').forEach(b=>b.addEventListener('click',()=>view(b.dataset.v)));
+$('#b3d').addEventListener('click',e=>{S3D=!S3D;e.target.classList.toggle('on',S3D);map.setTerrain(S3D?{source:'dem',exaggeration:1.5}:null);map.easeTo({pitch:S3D?60:0,bearing:S3D?-15:0,duration:1200})});
+$('#bsat').addEventListener('click',e=>{SAT=!SAT;e.target.classList.toggle('on',SAT);map.setLayoutProperty('sat','visibility',SAT?'visible':'none');map.setLayoutProperty('topo','visibility',SAT?'none':'visible')});
+let touring=false;
+$('#btour').addEventListener('click',async e=>{const b=e.currentTarget;if(touring){touring=false;map.stop();return}touring=true;b.textContent='■ Stop';b.classList.add('on');
+ if(!S3D)$('#b3d').click();let br=-30;
+ for(const o of plan().out.filter(o=>!isEU(o.s)&&o.s.nt>0)){if(!touring)break;pop?.remove();document.querySelectorAll('.nic.on').forEach(x=>x.classList.remove('on'));mk2[o.s.u]?.classList.add('on');
+  map.flyTo({center:[o.s.lo,o.s.la],zoom:11,pitch:66,bearing:br,duration:4500,essential:true});br+=35;
+  await new Promise(r=>map.once('moveend',r));if(!touring)break;
+  map.easeTo({bearing:br+25,duration:3500,essential:true});await new Promise(r=>map.once('moveend',r))}
+ touring=false;b.textContent='▶ Fly the route';b.classList.remove('on')});
+
+// ---------- side panel events
 $('#list').addEventListener('click',e=>{const li=e.target.closest('.stop');if(!li)return;const i=+li.dataset.i,a=e.target.closest('button')?.dataset.a,st=S.stops,s=st[i];
  if(a==='plus')commit(()=>s.nt++);else if(a==='minus')commit(()=>s.nt=Math.max(0,s.nt-1));
  else if(a==='up'&&i>0)commit(()=>st.splice(i-1,0,st.splice(i,1)[0]));
  else if(a==='down'&&i<st.length-1)commit(()=>st.splice(i+1,0,st.splice(i,1)[0]));
  else if(a==='del')commit(()=>st.splice(i,1));
- else if(!a&&!e.target.closest('a')){sel=s.u===sel?null:s.u;render(true);if(sel&&!isEU(s)){map.flyTo([s.la,s.lo],Math.max(map.getZoom(),9),{duration:.8});map.once('moveend',()=>marks[s.u]?.openPopup())}}});
+ else if(!a&&!e.target.closest('a')){if(s.u===sel){sel=null;render(true);pop?.remove()}else selStop(s.u,true)}});
 $('#list').addEventListener('change',e=>{if(e.target.tagName==='SELECT'){const i=+e.target.dataset.i;commit(()=>S.stops[i].m=e.target.value)}});
 $('#start').addEventListener('change',e=>{if(e.target.value)commit(()=>S.start=e.target.value)});
 $('#pax').addEventListener('change',e=>{const v=Math.max(1,Math.min(9,+e.target.value||2));commit(()=>S.pax=v)});
 $('#undo').addEventListener('click',()=>{if(hist.length){S=JSON.parse(hist.pop());save();render(true)}});
-$('#reset').addEventListener('click',()=>{if(window.confirm('Replace your plan with the original draft? (Undo still works)'))commit(()=>{S=draft()})});
+$('#reset').addEventListener('click',()=>{if(window.confirm('Replace your plan with the original draft? Your day notes stay. (Undo still works)'))commit(()=>{const n=S.notes;S=draft();S.notes=n})});
 $('#fgem').addEventListener('change',()=>render(true));$('#fico').addEventListener('change',()=>render(true));
-document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!==b.dataset.t)}));
-function view(v){document.querySelectorAll('#tools [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- let pts=S.stops.filter(s=>v==='X'||(!isEU(s)&&(v==='all'||reg(s)===v))).map(s=>[s.la,s.lo]);if(pts.length<2)pts=PL.filter(p=>p.r===v).map(p=>[p.la,p.lo]);
- map.flyToBounds(pts,{padding:[60,60],duration:.8})}
-document.querySelectorAll('#tools [data-v]').forEach(b=>b.addEventListener('click',()=>view(b.dataset.v)));
+$('#prt').addEventListener('click',()=>window.print());
 const dl=(name,txt,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
-const x=s=>esc(s);
-$('#kml').addEventListener('click',()=>{const P=plan();const pm=P.out.filter(o=>!isEU(o.s)).map(o=>`<Placemark><name>${o.i}. ${x(o.s.n)}</name><description>${x(o.s.nt?fd(o.arr)+' – '+fd(o.dep)+', '+o.s.nt+' nights':fd(o.arr))}${o.s.k&&byId[o.s.k]?' · '+x(byId[o.s.k].t):''}</description><Point><coordinates>${o.s.lo},${o.s.la}</coordinates></Point></Placemark>`).join('');
- const ln=P.legs.filter(l=>l.m!=='flight').map(({p,s,L:l,m})=>`<Placemark><name>${x(p.n)} → ${x(s.n)}</name><description>${m}, ${fk(l.km)} km, ${fh(l.h)}</description><styleUrl>#${m}</styleUrl><LineString><tessellate>1</tessellate><coordinates>${(l.g||[[p.la,p.lo],[s.la,s.lo]]).map(([a,b])=>b+','+a).join(' ')}</coordinates></LineString></Placemark>`).join('');
- dl('usa-roadtrip.kml',`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>USA road trip</name><Style id="drive"><LineStyle><color>ff283fdf</color><width>4</width></LineStyle></Style><Style id="ferry"><LineStyle><color>ff667d0f</color><width>3</width></LineStyle></Style><Folder><name>Stops</name>${pm}</Folder><Folder><name>Route</name>${ln}</Folder></Document></kml>`,'application/vnd.google-earth.kml+xml')});
-$('#gpx').addEventListener('click',()=>{const P=plan();const wp=P.out.filter(o=>!isEU(o.s)).map(o=>`<wpt lat="${o.s.la}" lon="${o.s.lo}"><name>${o.i}. ${x(o.s.n)}</name><desc>${x(fd(o.arr))}</desc></wpt>`).join('');
- const tr=P.legs.filter(l=>l.m==='drive').map(({p,s,L:l})=>`<trk><name>${x(p.n)} → ${x(s.n)}</name><trkseg>${(l.g||[[p.la,p.lo],[s.la,s.lo]]).map(([a,b])=>`<trkpt lat="${a}" lon="${b}"/>`).join('')}</trkseg></trk>`).join('');
+$('#kml').addEventListener('click',()=>{const P=plan();const pm=P.out.filter(o=>!isEU(o.s)).map(o=>`<Placemark><name>${o.i}. ${esc(o.s.n)}</name><description>${esc(o.s.nt?fd(o.arr)+' – '+fd(o.dep)+', '+o.s.nt+' nights':fd(o.arr))}${o.s.k&&byId[o.s.k]?' · '+esc(byId[o.s.k].t):''}</description><Point><coordinates>${o.s.lo},${o.s.la}</coordinates></Point></Placemark>`).join('');
+ const ln=P.legs.filter(l=>l.m!=='flight').map(({p,s,L:l,m})=>`<Placemark><name>${esc(p.n)} → ${esc(s.n)}</name><description>${m}, ${fk(l.km)} km, ${fh(l.h)}</description><styleUrl>#${m}</styleUrl><LineString><tessellate>1</tessellate><coordinates>${(l.g||[[p.lo,p.la],[s.lo,s.la]]).map(([a,b])=>a+','+b).join(' ')}</coordinates></LineString></Placemark>`).join('');
+ dl('usa-roadtrip.kml',`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>USA road trip</name><Style id="drive"><LineStyle><color>ff365aff</color><width>4</width></LineStyle></Style><Style id="ferry"><LineStyle><color>ff9aa312</color><width>3</width></LineStyle></Style><Folder><name>Stops</name>${pm}</Folder><Folder><name>Route</name>${ln}</Folder></Document></kml>`,'application/vnd.google-earth.kml+xml')});
+$('#gpx').addEventListener('click',()=>{const P=plan();const wp=P.out.filter(o=>!isEU(o.s)).map(o=>`<wpt lat="${o.s.la}" lon="${o.s.lo}"><name>${o.i}. ${esc(o.s.n)}</name><desc>${esc(fd(o.arr))}</desc></wpt>`).join('');
+ const tr=P.legs.filter(l=>l.m==='drive').map(({p,s,L:l})=>`<trk><name>${esc(p.n)} → ${esc(s.n)}</name><trkseg>${(l.g||[[p.lo,p.la],[s.lo,s.la]]).map(([a,b])=>`<trkpt lat="${b}" lon="${a}"/>`).join('')}</trkseg></trk>`).join('');
  dl('usa-roadtrip.gpx',`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="USA road trip planner" xmlns="http://www.topografix.com/GPX/1/1">${wp}${tr}</gpx>`,'application/gpx+xml')});
 $('#tacopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#ta').value);$('#tamsg').textContent='Copied'}catch(e){$('#ta').select();$('#tamsg').textContent='Press Ctrl+C'}});
-$('#taload').addEventListener('click',()=>{try{const d=JSON.parse($('#ta').value);if(!Array.isArray(d.stops))throw 0;commit(()=>{S=d;S.pax=S.pax||2});$('#tamsg').textContent='Loaded'}catch(e){$('#tamsg').textContent='That is not a saved plan'}});
+$('#taload').addEventListener('click',()=>{try{const d=JSON.parse($('#ta').value);if(!Array.isArray(d.stops))throw 0;commit(()=>{S=d;S.pax=S.pax||2;S.notes=S.notes||{}});$('#tamsg').textContent='Loaded'}catch(e){$('#tamsg').textContent='That is not a saved plan'}});
 
-render(true);view('all');
+save();render(true);
 }
 </script>
 </body></html>
