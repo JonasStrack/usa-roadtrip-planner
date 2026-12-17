@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>USA road trip planner</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f2e8,#0e171b);--ink:light-dark(#1b2225,#eef0ea);--mute:light-dark(#5b6667,#9db0ab);--card:light-dark(#fffdf7,#152328);--bd:light-dark(#e2d7bf,#294044);--red:#df3f28;--gem:light-dark(#0f7d66,#3fcaa5);--ico:light-dark(#6f6a5e,#a7a08f);--fly:light-dark(#3b5bbf,#8ea8ff);--warn:#b35a00}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Overpass,system-ui,sans-serif;display:flex;flex-direction:column}
+button,select,input,textarea{font:inherit;color:inherit}
+button,.btn{cursor:pointer;border:1px solid var(--bd);background:var(--card);border-radius:8px;min-height:34px;padding:4px 12px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{border-color:var(--ink)}
+.pri{background:var(--red);color:#fff;border-color:var(--red)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+a{color:inherit}
+header{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;padding:12px 20px;background:var(--red);color:#fff}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:2px 0 0;opacity:.9;font-size:14px}
+#stats{display:flex;flex-wrap:wrap;gap:4px 22px;margin-left:auto}
+#stats div{display:grid}#stats b{font-size:24px;line-height:1.1;font-weight:800}#stats span{font-size:12px;opacity:.9}
+#budget{flex-basis:100%;display:flex;gap:12px;align-items:center;font-size:13px}
+#track{flex:1;position:relative;height:10px;border-radius:6px;background:rgb(255 255 255/.25)}
+#fill{position:absolute;inset:0 auto 0 0;border-radius:6px;background:#fff;transition:width .3s}
+#track i{position:absolute;top:-4px;bottom:-4px;width:2px;background:#1b2225}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:0}
+#mapw{position:relative;min-height:0}
+#map{position:absolute;inset:0;z-index:0}
+#tools{position:absolute;z-index:500;top:10px;left:56px;right:60px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+#tools>*{pointer-events:auto}
+#tools button.on{background:var(--ink);color:var(--bg)}
+#tools label{display:flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:4px 10px;font-size:13px}
+#sbox{position:relative;width:min(300px,100%)}
+#q{width:100%;padding:6px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--card);font-size:16px}
+#res{position:absolute;top:100%;left:0;right:0;margin-top:4px;background:var(--card);border:1px solid var(--bd);border-radius:8px;overflow:hidden;box-shadow:0 8px 24px rgb(0 0 0/.2)}
+#res button{display:block;width:100%;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--bd);font-size:14px}
+#res button small{color:var(--mute)}
+.sw{width:10px;height:10px;border-radius:50%;display:inline-block}
+#status{position:absolute;z-index:500;left:10px;bottom:24px;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:4px 10px;font-size:13px;color:var(--mute)}
+#status:empty{display:none}
+.nic{display:grid!important;place-items:center;border-radius:50%;background:var(--red);color:#fff;font:800 12px Overpass,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px rgb(0 0 0/.4)}
+.nic.on{background:#1b2225;transform:scale(1.25)}
+.lbl{background:var(--card);color:var(--ink);border:0;box-shadow:0 1px 3px rgb(0 0 0/.3);font:600 12px Overpass,sans-serif;padding:1px 6px;display:none}
+.lbl::before{display:none}
+.showlbl .lbl{display:block}
+.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink);border-radius:12px;padding:0;overflow:hidden}
+.leaflet-popup-tip{background:var(--card)}
+.leaflet-popup-content{margin:0;width:300px!important;font:14px/1.45 Overpass,sans-serif}
+.pp .ph{height:170px;background:var(--bd)}.pp .ph img{display:block;width:100%;height:170px;object-fit:cover}
+.pp .ph a{position:relative;display:block}.pp .ph small{position:absolute;right:6px;bottom:4px;color:#fff;font-size:11px;text-shadow:0 1px 2px #000}
+.pp .pb{padding:10px 12px 12px}
+.pp h3{margin:0 0 2px;font-size:18px;line-height:1.2}
+.pp p{margin:6px 0}
+.pp input{width:100%;font-size:16px;padding:6px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);margin:4px 0 8px}
+.lk{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;margin:6px 0}
+.lk a{font-weight:600;color:var(--fly)}
+.near{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px 0}
+.near a{display:block;font-size:11px;line-height:1.2;text-decoration:none;color:var(--mute)}
+.near img{width:100%;height:58px;object-fit:cover;border-radius:6px;display:block;margin-bottom:2px}
+.near small{grid-column:1/-1;color:var(--mute)}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:20px;padding:1px 8px;color:#fff}.tag.gem{background:var(--gem)}.tag.icon{background:var(--ico)}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+aside{display:flex;flex-direction:column;border-left:1px solid var(--bd);min-height:0}
+#tabs{display:flex;border-bottom:1px solid var(--bd)}
+#tabs button{flex:1;border:0;border-radius:0;border-bottom:3px solid transparent;background:none;font-weight:600;min-height:44px}
+#tabs button.on{border-bottom-color:var(--red)}
+.pane{overflow:auto;padding:12px 16px 30px;flex:1}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
+.bar label{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}
+.bar input{font-size:16px;padding:3px 6px;border:1px solid var(--bd);border-radius:8px;background:var(--card);width:auto}
+ol{list-style:none;margin:0;padding:0}
+.stop{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;cursor:pointer}
+.stop.on{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.top{display:flex;gap:10px;align-items:center}
+.th{flex:none;width:54px;height:54px;border-radius:8px;object-fit:cover;background:var(--bd);position:relative}
+.th+.num{position:absolute}
+.tw{position:relative;flex:none}
+.num{position:absolute;left:-6px;top:-6px;width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:800;border:2px solid var(--card)}
+.num.eu{background:var(--fly)}
+.nm{flex:1}.nm b{display:block;line-height:1.2}.nm small{color:var(--mute);font-size:12px}
+.ctl{display:flex;gap:3px}.ctl button,.nights button{min-height:30px;min-width:30px;padding:0 7px}
+.nights{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;font-size:13px}
+.nights span{min-width:62px;text-align:center}
+.flag{font-style:normal;font-size:11px;font-weight:600;color:#fff;background:var(--warn);border-radius:20px;padding:1px 8px}
+.note{margin:6px 0 0;font-size:13px;color:var(--mute)}
+.leg{display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap;padding:5px 0 5px 14px;margin-left:20px;border-left:3px solid var(--red);font-size:13px;color:var(--mute)}
+.leg.flight{border-left:3px dashed var(--fly)}.leg.ferry{border-left:3px dotted var(--gem)}
+.leg select{font-size:13px;padding:2px 4px;border:1px solid var(--bd);border-radius:6px;background:var(--card)}
+.leg a{color:var(--fly);font-weight:600}
+.real{color:var(--gem);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:6px 4px;border-bottom:1px solid var(--bd);vertical-align:top}td:last-child{text-align:right;white-space:nowrap;font-weight:600}
+td small{color:var(--mute);display:block}
+tr.tot td{font-size:17px;font-weight:800;border-bottom:0}
+.pane h3{margin:16px 0 6px;font-size:16px}.pane p{margin:6px 0}
+.pane .hint{font-size:13px;color:var(--mute)}
+textarea{width:100%;height:130px;font:12px/1.4 ui-monospace,monospace;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px}
+@media(max-width:900px){body{display:block}main{grid-template-columns:1fr}#mapw{height:62vh}aside{border-left:0}#stats{margin-left:0}#tools{left:10px;top:70px}}
+</style></head><body>
+<header id=hd>
+ <div><h1>Our USA road trip</h1><p>New England by the sea, then the big loop out West</p></div>
+ <div id=stats></div>
+ <div id=budget><div id=track><div id=fill></div><i style="left:75%"></i><i style="left:87.5%"></i></div><span id=btext></span></div>
+</header>
+<main>
+ <section id=mapw>
+  <div id=map></div>
+  <div id=tools>
+   <div id=sbox><input id=q placeholder="Search any place in the US…" aria-label="Search places" autocomplete=off><div id=res hidden></div></div>
+   <button data-v=all class=on>Whole trip</button><button data-v=E>New England</button><button data-v=W>The West</button><button data-v=X>With Europe</button>
+   <label><input type=checkbox id=fgem checked><span class=sw style="background:var(--gem)"></span>Quiet spots</label>
+   <label><input type=checkbox id=fico checked><span class=sw style="background:var(--ico)"></span>Famous spots</label>
+  </div>
+  <div id=status></div>
+ </section>
+ <aside>
+  <div id=tabs><button data-t=route class=on>Route</button><button data-t=cost>Costs</button><button data-t=exp>Take it along</button></div>
+  <div class=pane id=route>
+   <div class=bar>
+    <label>Start <input type=date id=start></label><label>People <input type=number id=pax min=1 max=9 style="width:56px"></label>
+    <button id=undo>Undo</button><button id=reset>Reset draft</button>
+   </div>
+   <ol id=list></ol>
+  </div>
+  <div class=pane id=cost hidden></div>
+  <div class=pane id=exp hidden>
+   <h3>Flights</h3>
+   <p class=hint>Booking the transatlantic part as one multi-city ticket (in to New York, out of LA) is usually cheaper than two one-ways.</p>
+   <div class=row id=flinks></div>
+   <h3>Open in Google Maps</h3>
+   <p class=hint>Google Maps takes up to 10 stops per link, so each driving part is split into chunks. On your phone they open in the Google Maps app.</p>
+   <div class=row id=glinks></div>
+   <h3>Put it in an app on your phone</h3>
+   <div class=row><button id=kml class=pri>Download KML</button><button id=gpx>Download GPX</button></div>
+   <p class=hint><b>Google My Maps:</b> go to mymaps.google.com, then Create a new map, then Import, and pick the KML file. The map then shows up in the Google Maps app under Saved → Maps.<br><b>Organic Maps / OsmAnd (offline):</b> open the GPX file on your phone.</p>
+   <h3>Backup and other devices</h3>
+   <p class=hint>Your plan is saved in this browser. Copy this text to move it, or paste a saved plan and press Load.</p>
+   <textarea id=ta aria-label="Plan data"></textarea>
+   <div class=row style="margin-top:6px"><button id=tacopy>Copy</button><button id=taload>Load</button><span id=tamsg class=hint></span></div>
+  </div>
+ </aside>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+// id, name, lat, lon, region, quiet, note, wikipedia title, price tier (H/M/L)
+const PL=[
+['BER','Berlin',52.52,13.405,'X',0,'Home base.','Berlin','M'],
+['VIE','Vienna',48.2082,16.3738,'X',0,'Alternative home airport.','Vienna','M'],
+['NYC','New York City',40.7128,-74.006,'E',0,'Skip the car here and pick it up when you leave. Quieter corners: Brooklyn Heights, Governors Island, the High Line at opening time.','New_York_City','H'],
+['HUD','Hudson Valley (Beacon)',41.5048,-73.9696,'E',1,'Dia:Beacon, Storm King sculpture park and river hikes. An easy detour north of the city.','Beacon,_New_York','M'],
+['MYS','Mystic, CT',41.3543,-71.9665,'E',0,'Seaport village. Stonington Borough next door is much quieter.','Mystic,_Connecticut','M'],
+['BLK','Block Island, RI',41.1683,-71.58,'E',1,'Ferry from Point Judith. Bluffs, bikes and few people before June.','Block_Island','H'],
+['NPT','Newport, RI',41.4901,-71.3128,'E',0,'Cliff Walk and mansions; go early. Little Compton and Sakonnet nearby are far calmer.','Newport,_Rhode_Island','H'],
+['LCO','Little Compton, RI',41.5101,-71.1717,'E',1,'Farms, stone walls and sea. A corner of Rhode Island with almost no tourists.','Little_Compton,_Rhode_Island','M'],
+['PVD','Providence, RI',41.824,-71.4128,'E',0,'Good food city with a lively college feel.','Providence,_Rhode_Island','M'],
+['BOS','Boston',42.3601,-71.0589,'E',0,'Walkable, so park the car. North End, Beacon Hill, and the Arnold Arboretum for a quiet morning.','Boston','H'],
+['BOSA','Boston Logan airport',42.3656,-71.0096,'E',0,'Most nonstop flights to Los Angeles leave from here. Drop the rental car here.','Logan_International_Airport','M'],
+['HYA','Hyannis (ferry)',41.6526,-70.2828,'E',0,'Ferries to Nantucket, with long-term parking at the docks.','Hyannis,_Massachusetts','M'],
+['WHO','Woods Hole (ferry)',41.5265,-70.6731,'E',0,'Ferries to Martha\'s Vineyard.','Woods_Hole,_Massachusetts','M'],
+['NAN','Nantucket',41.2835,-70.0995,'E',0,'Leave the car on the mainland; bikes are best. Mid to late May comes before the summer rush.','Nantucket','H'],
+['MVY','Martha\'s Vineyard',41.3805,-70.6456,'E',0,'Aquinnah cliffs and Menemsha sunsets. The up-island end is quiet.','Martha\'s_Vineyard','H'],
+['CHA','Chatham & Outer Cape',41.682,-69.9597,'E',1,'Seals, empty bay beaches in May, dunes at Wellfleet and Truro.','Chatham,_Massachusetts','H'],
+['RPT','Cape Ann (Rockport)',42.6559,-70.6203,'E',1,'Fishing harbours and old granite quarries. Much quieter than Cape Cod.','Rockport,_Massachusetts','M'],
+['PSM','Portsmouth, NH',43.0718,-70.7626,'E',0,'Small brick harbour town and a good food stop.','Portsmouth,_New_Hampshire','M'],
+['KBP','Kennebunkport, ME',43.3615,-70.4767,'E',0,'Classic Maine village, busy at weekends.','Kennebunkport,_Maine','H'],
+['PWM','Portland, ME',43.6591,-70.2568,'E',0,'The best food town in Maine. Lighthouses at Cape Elizabeth.','Portland,_Maine','M'],
+['CAM','Camden, ME',44.2098,-69.0648,'E',0,'Harbour full of sailing ships, with a view from Mount Battie.','Camden,_Maine','M'],
+['STO','Stonington & Deer Isle',44.1562,-68.6667,'E',1,'Working lobster harbour, kayaking between islands, very few visitors.','Stonington,_Maine','M'],
+['ACA','Acadia (Bar Harbor)',44.3876,-68.2039,'E',0,'Sunrise on Cadillac Mountain needs a vehicle reservation in season (recreation.gov).','Acadia_National_Park','H'],
+['SCH','Schoodic Peninsula',44.3369,-68.0561,'E',1,'The quiet side of Acadia: the same granite coast with a fraction of the people.','Schoodic_Peninsula','M'],
+['LUB','Lubec & Bold Coast',44.8601,-66.9839,'E',1,'The easternmost point of the US. Cliffs, whales, puffin boats from Cutler.','Lubec,_Maine','L'],
+['WMT','White Mountains, NH',44.0537,-71.1284,'E',0,'Kancamagus Highway and hikes. A good inland route back.','White_Mountains_(New_Hampshire)','M'],
+['STW','Stowe, VT',44.4654,-72.6874,'E',0,'Green Mountains and covered bridges.','Stowe,_Vermont','M'],
+['BGR','Bangor airport',44.8074,-68.8281,'E',0,'Small airport near Acadia, connecting flights only.','Bangor_International_Airport','L'],
+['LAX','Los Angeles',34.0522,-118.2437,'W',0,'Pick up the car here. Griffith Park at sunrise, Silver Lake, the Getty.','Los_Angeles','H'],
+['LAXA','LAX airport',33.9416,-118.4085,'W',0,'Most nonstop flights to Europe. Drop the rental car here.','Los_Angeles_International_Airport','M'],
+['MAL','Malibu (El Matador)',34.0383,-118.8743,'W',0,'Sea stacks at El Matador beach. Go on a weekday morning.','El_Matador_State_Beach','H'],
+['OJA','Ojai',34.448,-119.2429,'W',1,'Small valley town with pink sunsets and hot springs nearby.','Ojai,_California','M'],
+['SBA','Santa Barbara',34.4208,-119.6982,'W',0,'Spanish-style town with wine country behind it.','Santa_Barbara,_California','H'],
+['LAL','Los Alamos & Santa Ynez',34.7444,-120.2771,'W',1,'Tiny wine villages, well away from the Solvang crowds.','Los_Alamos,_California','M'],
+['SLO','San Luis Obispo',35.2828,-120.6596,'W',0,'Easy stop, with Montaña de Oro on the coast nearby.','San_Luis_Obispo,_California','M'],
+['CAB','Cambria & Moonstone Beach',35.5641,-121.0807,'W',1,'Calm base at the south end of Big Sur. Elephant seals at Piedras Blancas.','Cambria,_California','M'],
+['BSR','Big Sur',36.2704,-121.8081,'W',0,'Highway 1 sometimes closes after slides. Check Caltrans QuickMap before you go.','Big_Sur','H'],
+['CAR','Carmel & Point Lobos',36.5552,-121.9233,'W',0,'Point Lobos at opening time is magical. Parking fills early.','Point_Lobos','H'],
+['SCZ','Santa Cruz',36.9741,-122.0308,'W',0,'Surf town with redwoods in Henry Cowell park.','Santa_Cruz,_California','M'],
+['PES','Pescadero & Año Nuevo',37.2552,-122.383,'W',1,'Farm coast between San Francisco and Santa Cruz: elephant seals and empty beaches.','Año_Nuevo_State_Park','M'],
+['SFO','San Francisco',37.7749,-122.4194,'W',0,'Car break-ins are common, so never leave luggage visible. Walk or take transit.','San_Francisco','H'],
+['PRS','Point Reyes',38.0683,-122.88,'W',1,'Tule elk, oysters on Tomales Bay, wild headlands.','Point_Reyes','M'],
+['SON','Sonoma Coast (Jenner)',38.4502,-123.1253,'W',1,'Cliff road and seals at the river mouth. Barely anyone midweek.','Sonoma_Coast_State_Park','M'],
+['MEN','Mendocino',39.3077,-123.7995,'W',0,'Village on the headlands, with Russian Gulch nearby.','Mendocino,_California','M'],
+['LOS','Lost Coast (Shelter Cove)',40.0307,-124.0731,'W',1,'California\'s most remote coast. Steep roads, huge reward.','Lost_Coast','M'],
+['RED','Redwoods (Prairie Creek)',41.3632,-124.0228,'W',0,'Fern Canyon needs a permit in summer. The Jedediah Smith groves are quieter.','Prairie_Creek_Redwoods_State_Park','M'],
+['BRK','Samuel H. Boardman coast',42.1765,-124.3651,'W',1,'Oregon\'s wildest 12 miles: arches, coves and short trails.','Samuel_H._Boardman_State_Scenic_Corridor','M'],
+['BAN','Bandon',43.119,-124.4084,'W',1,'Sea stacks at Face Rock and a calm small town.','Bandon,_Oregon','M'],
+['FLO','Oregon Dunes (Florence)',43.9826,-124.0998,'W',0,'Huge dunes and the Heceta Head lighthouse.','Oregon_Dunes_National_Recreation_Area','M'],
+['CNB','Cannon Beach',45.8918,-123.9615,'W',0,'Haystack Rock. Busy at weekends, lovely at dawn.','Cannon_Beach,_Oregon','H'],
+['PDX','Portland, OR',45.5152,-122.6784,'W',0,'Food carts, with the Columbia Gorge next door.','Portland,_Oregon','M'],
+['CRL','Crater Lake',42.9446,-122.109,'W',0,'Snow often closes parts of Rim Drive into June.','Crater_Lake_National_Park','M'],
+['BND','Bend & Smith Rock',44.0582,-121.3153,'W',0,'High-desert base. Smith Rock at sunrise.','Smith_Rock_State_Park','M'],
+['PHL','Painted Hills',44.6614,-120.2528,'W',1,'Striped hills with very few people. Best in late light.','Painted_Hills','L'],
+['BOI','Boise',43.615,-116.2023,'W',0,'Practical overnight between Oregon and Wyoming.','Boise,_Idaho','L'],
+['CMO','Craters of the Moon',43.4166,-113.5166,'W',1,'Lava fields and caves, empty compared with the big parks.','Craters_of_the_Moon_National_Monument_and_Preserve','L'],
+['GTE','Grand Teton',43.7904,-110.6818,'W',0,'Moose at dawn on Moose-Wilson Road. String Lake is calmer than Jenny Lake.','Grand_Teton_National_Park','H'],
+['YEL','Yellowstone (Old Faithful)',44.4605,-110.8281,'W',0,'Book lodging inside the park or in West Yellowstone months ahead.','Yellowstone_National_Park','H'],
+['LAM','Lamar Valley',44.9,-110.23,'W',1,'Wolves and bison at dawn in the quiet northeast of Yellowstone.','Lamar_Valley','M'],
+['SLC','Salt Lake City',40.7608,-111.891,'W',0,'Airport and city stop between the parks.','Salt_Lake_City','L'],
+['MOA','Moab (Arches & Canyonlands)',38.5733,-109.5498,'W',0,'Arches has used timed-entry tickets. The Needles district of Canyonlands is far quieter.','Arches_National_Park','M'],
+['CRF','Capitol Reef',38.2997,-111.4199,'W',1,'Orchards, slot canyons and dark skies. Few crowds.','Capitol_Reef_National_Park','L'],
+['ESC','Escalante & Highway 12',37.7703,-111.6021,'W',1,'One of the most beautiful roads in the US, with slot canyon hikes.','Utah_State_Route_12','L'],
+['BRY','Bryce Canyon',37.593,-112.1871,'W',0,'Sunrise at Bryce Point. Hike the Fairyland loop for quiet.','Bryce_Canyon_National_Park','M'],
+['PGA','Page & Canyon X',36.9147,-111.4558,'W',1,'Canyon X: a Navajo-guided slot canyon with smaller groups than Antelope. Book ahead.','Antelope_Canyon','M'],
+['MON','Monument Valley',36.998,-110.0985,'W',0,'Navajo tribal park. Stay for sunset.','Monument_Valley','M'],
+['GCN','Grand Canyon North Rim',36.1981,-112.0525,'W',1,'Normally the quiet rim (from mid-May). Facilities were hit by a 2025 wildfire, so check what is open.','Grand_Canyon','M'],
+['ZIO','Zion',37.2982,-113.0263,'W',0,'The main canyon is shuttle-only and busy. Kolob Canyons is calm.','Zion_National_Park','H'],
+['KOL','Kolob Canyons',37.4532,-113.2259,'W',1,'Zion\'s quiet northwest corner, with the Taylor Creek trail.','Kolob_Canyons','M'],
+['LAS','Las Vegas',36.1699,-115.1398,'W',0,'Hub for cheap flights and car drop-off.','Las_Vegas','L'],
+['DVL','Death Valley',36.5054,-117.0794,'W',0,'Dangerously hot from June. Go at dawn only.','Death_Valley_National_Park','M'],
+['LPN','Lone Pine & Alabama Hills',36.6061,-118.0629,'W',1,'Granite boulders under Mount Whitney, best at sunrise.','Alabama_Hills','L'],
+['MAM','Mono Lake & June Lake',37.9577,-119.1218,'W',1,'Tufa towers and the June Lake loop. The gateway to Tioga Pass.','Mono_Lake','M'],
+['YOS','Yosemite Valley',37.7456,-119.5936,'W',0,'Tioga Pass usually opens late May to mid-June. Check NPS for reservation rules.','Yosemite_Valley','H'],
+['SEQ','Sequoia & Kings Canyon',36.4864,-118.5658,'W',0,'Giant trees. Kings Canyon is the quieter half.','Sequoia_National_Park','M'],
+['JTR','Joshua Tree',34.1347,-116.3131,'W',0,'Already hot in June. Go at sunrise and stay for the stars.','Joshua_Tree_National_Park','M'],
+['ANZ','Anza-Borrego',33.2559,-116.3755,'W',1,'Desert park with metal sculptures and slot canyons. Very quiet.','Anza-Borrego_Desert_State_Park','L'],
+['SAN','San Diego',32.7157,-117.1611,'W',0,'A relaxed ending: Little Italy, Balboa Park, Torrey Pines.','San_Diego','H'],
+['LJA','La Jolla',32.8328,-117.2713,'W',0,'Sea lions, coves and the Torrey Pines hike.','La_Jolla','H']
+].map(([id,n,la,lo,r,g,t,w,c])=>({id,n,la,lo,r,g,t,w,c}));
+const byId=Object.fromEntries(PL.map(p=>[p.id,p]));
+const AP=[['BER',52.366,13.503],['VIE',48.11,16.57],['MUC',48.35,11.79],['FRA',50.04,8.56],['NYC',40.64,-73.78],['BOS',42.366,-71.01],['PWM',43.646,-70.309],['BGR',44.807,-68.828],['LAX',33.94,-118.41],['SFO',37.62,-122.38],['SAN',32.73,-117.19],['LAS',36.08,-115.15],['SLC',40.79,-111.98],['PDX',45.59,-122.6],['JAC',43.6,-110.74],['BOI',43.56,-116.22],['DEN',39.86,-104.67],['PHX',33.43,-112.01],['SEA',47.45,-122.31]];
+const DRAFT=[['BER',0],['NYC',3,'flight'],['NPT',2],['HYA',0],['NAN',2,'ferry'],['HYA',0,'ferry'],['BOS',2],['PWM',1],['CAM',1],['ACA',3],['BOSA',0],['LAX',2,'flight'],['OJA',1],['BSR',2],['SFO',2],['MEN',1],['RED',2],['BRK',1],['CRL',1],['BOI',1],['GTE',2],['YEL',3],['MOA',2],['CRF',1],['ESC',1],['BRY',1],['PGA',2],['ZIO',2],['LPN',1],['MAM',1],['YOS',2],['SAN',2],['LAXA',0],['VIE',0,'flight']];
+const KEY='usa-roadtrip-real-v1',RKEY='usa-roadtrip-routes-v1',IKEY='usa-roadtrip-img-v1';
+let un=0;const uid=()=>Date.now().toString(36)+(un++);
+const mk=(k,nt,m)=>{const p=byId[k];return{u:uid(),k,n:p.n,la:p.la,lo:p.lo,nt,m:m||'drive'}};
+const draft=()=>({start:'2027-05-15',pax:2,stops:DRAFT.map(a=>mk(...a))});
+let S=ls.get(KEY);if(!S||!Array.isArray(S.stops))S=draft();S.pax=S.pax||2;
+const RC=ls.get(RKEY)||{},IMG=ls.get(IKEY)||{};let sel=null;const hist=[];
+const isEU=s=>s.lo>-40;
+const reg=s=>s.k&&byId[s.k]?byId[s.k].r:(s.lo>-95?'E':'W');
+const hav=(a,b)=>{const r=Math.PI/180,x=Math.sin((b.la-a.la)*r/2)**2+Math.cos(a.la*r)*Math.cos(b.la*r)*Math.sin((b.lo-a.lo)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const rk=(a,b)=>[a.la,a.lo,b.la,b.lo].map(v=>(+v).toFixed(3)).join(',');
+function leg(a,b,m){const d=hav(a,b);if(m==='flight')return{km:d,h:d/820+.6};if(m==='ferry')return{km:d*1.15,h:d*1.15/32+.25};const r=RC[rk(a,b)];if(r&&!r.fail)return{km:r.km,h:r.h,real:1,g:r.g};return{km:d*1.25,h:d*1.25/85}}
+const fh=h=>{const m=Math.round(h*60/5)*5;return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'')};
+const fk=k=>Math.round(k).toLocaleString('en-US');
+const eur=v=>'€'+(Math.round(v/10)*10).toLocaleString('de-DE');
+const d0=()=>{const[y,m,d]=(S.start||'2027-05-15').split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(t,n)=>new Date(t.getFullYear(),t.getMonth(),t.getDate()+n);
+const fd=t=>t.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+const iso=t=>`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+const memo=y=>{let d=new Date(y,4,31);while(d.getDay()!==1)d=addD(d,-1);return d};
+function busy(a,b){const y=a.getFullYear();for(const[s,e,n]of[[addD(memo(y),-2),memo(y),'Memorial Day weekend'],[new Date(y,6,3),new Date(y,6,5),'4th of July weekend']])if(a<=e&&(b>a?addD(b,-1):a)>=s)return n;return''}
+const nearAP=s=>AP.reduce((b,a)=>{const d=hav(s,{la:a[1],lo:a[2]});return d<b.d?{c:a[0],d}:b},{d:1e9}).c;
+const fprice=(a,b)=>{if(isEU(a)||isEU(b))return[350,750];const d=hav(a,b);return d<1000?[90,220]:d<2500?[110,280]:[140,380]};
+const TIER={H:[250,450],M:[150,280],L:[100,180]};
+const clean=n=>n.replace(/\s*\(.*?\)/g,'').replace(/ & .*/,'');
+
+function plan(){const st=S.stops,out=[],legs=[];let c=0,dh=0,km=0,fl=0,nE=0,nW=0,real=0,drv=0;
+ st.forEach((s,i)=>{let L=null;if(i){const p=st[i-1];L=leg(p,s,s.m);if(s.m==='drive'){dh+=L.h;km+=L.km;drv++;if(L.real)real++}if(s.m==='flight'){fl++;if(isEU(s))c+=1}legs.push({p,s,L,m:s.m})}
+  const arr=addD(d0(),c);c+=isEU(s)?0:s.nt;const dep=addD(d0(),c);if(!isEU(s))reg(s)==='E'?nE+=s.nt:nW+=s.nt;out.push({s,L,arr,dep,i})});
+ return{out,legs,days:c+1,dh,km,fl,nE,nW,real,drv}}
+
+function save(){ls.set(KEY,S)}
+function commit(fn){hist.push(JSON.stringify(S));if(hist.length>80)hist.shift();fn();save();render(true)}
+
+// ---------- map
+const map=L.map('map',{zoomSnap:.5,worldCopyJump:true}).setView([39.5,-96],4);
+const esri=n=>`https://server.arcgisonline.com/ArcGIS/rest/services/${n}/MapServer/tile/{z}/{y}/{x}`;
+const base={'Map':L.tileLayer(esri('World_Topo_Map'),{attribution:'Tiles © Esri, HERE, Garmin, USGS, NPS',maxZoom:19}),
+ 'Streets':L.tileLayer(esri('World_Street_Map'),{attribution:'Tiles © Esri, HERE, Garmin, USGS',maxZoom:19}),
+ 'Satellite':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Imagery © Esri, Maxar, Earthstar Geographics',maxZoom:19}),
+ 'Terrain':L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors, SRTM | © OpenTopoMap (CC-BY-SA)',maxZoom:17})};
+base.Map.addTo(map);L.control.layers(base,null,{position:'topright'}).addTo(map);L.control.scale({imperial:false}).addTo(map);
+const lyLines=L.layerGroup().addTo(map),lyDots=L.layerGroup().addTo(map),lyStops=L.layerGroup().addTo(map);
+const marks={};
+const lblZoom=()=>map.getContainer().classList.toggle('showlbl',map.getZoom()>=6.5);map.on('zoomend',lblZoom);
+function gc(a,b,n=60){const r=Math.PI/180,f1=a.la*r,l1=a.lo*r,f2=b.la*r,l2=b.lo*r,d=hav(a,b)/6371,o=[];if(d<1e-6)return[[a.la,a.lo],[b.la,b.lo]];
+ for(let i=0;i<=n;i++){const f=i/n,A=Math.sin((1-f)*d)/Math.sin(d),B=Math.sin(f*d)/Math.sin(d),x=A*Math.cos(f1)*Math.cos(l1)+B*Math.cos(f2)*Math.cos(l2),y=A*Math.cos(f1)*Math.sin(l1)+B*Math.cos(f2)*Math.sin(l2),z=A*Math.sin(f1)+B*Math.sin(f2);o.push([Math.atan2(z,Math.hypot(x,y))/r,Math.atan2(y,x)/r])}return o}
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function drawLines(P){lyLines.clearLayers();P.legs.forEach(({p,s,L,m})=>{
+ const pts=m==='flight'?gc(p,s):L.g||[[p.la,p.lo],[s.la,s.lo]];
+ const st=m==='flight'?{color:'#3b5bbf',weight:2.5,dashArray:'8 7'}:m==='ferry'?{color:'#0f7d66',weight:3,dashArray:'2 7'}:{color:'#df3f28',weight:4,opacity:L.real?.9:.55,dashArray:L.real?null:'1 8'};
+ if(m==='drive')window.L.polyline(pts,{color:'#fff',weight:7,opacity:.7}).addTo(lyLines);
+ window.L.polyline(pts,st).bindTooltip(`${esc(p.n)} → ${esc(s.n)}<br>${m} · ${fk(L.km)} km · ${fh(L.h)}${L.real?'':' (estimate)'}`,{sticky:true}).addTo(lyLines)})}
+function drawMarks(P){lyStops.clearLayers();lyDots.clearLayers();for(const k in marks)delete marks[k];
+ const inR=new Set(S.stops.map(s=>s.k)),fg=$('#fgem').checked,fi=$('#fico').checked;
+ PL.filter(p=>p.r!=='X'&&!inR.has(p.id)&&(p.g?fg:fi)).forEach(p=>{
+  L.circleMarker([p.la,p.lo],{radius:6,color:'#fff',weight:1.5,fillColor:p.g?'#0f7d66':'#6f6a5e',fillOpacity:1}).bindTooltip(esc(p.n)).bindPopup(()=>card({...p,k:p.id}),{maxWidth:320,minWidth:300,autoPanPaddingTopLeft:[20,110]}).addTo(lyDots)});
+ P.out.filter(o=>!isEU(o.s)).forEach(o=>{const s=o.s;
+  const m=L.marker([s.la,s.lo],{icon:L.divIcon({className:'nic'+(s.u===sel?' on':''),html:o.i,iconSize:[24,24]}),zIndexOffset:s.u===sel?1000:o.i})
+   .bindTooltip(esc(s.n),{permanent:true,direction:'right',offset:[12,0],className:'lbl'}).bindPopup(()=>card({...s,i:o.i,arr:o.arr,dep:o.dep}),{maxWidth:320,minWidth:300,autoPanPaddingTopLeft:[20,110]}).addTo(lyStops);
+  m.on('click',()=>{sel=s.u;renderList(plan());});marks[s.u]=m});
+ lblZoom()}
+
+// ---------- place card with photos
+function links(o){const n=clean(o.n),p=o.k&&byId[o.k],a=[];
+ a.push(`<a target=_blank rel=noopener href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(o.n.replace(/[()]/g,'')+' USA')}">Photos</a>`);
+ a.push(`<a target=_blank rel=noopener href="https://www.google.com/maps/search/?api=1&query=${o.la},${o.lo}">Google Maps</a>`);
+ if(p&&p.w)a.push(`<a target=_blank rel=noopener href="https://en.wikipedia.org/wiki/${encodeURIComponent(p.w)}">Wikipedia</a>`);
+ if(o.arr&&o.nt){const ci=iso(o.arr),co=iso(o.dep),q=encodeURIComponent(n+', USA');
+  a.push(`<a target=_blank rel=noopener href="https://www.booking.com/searchresults.html?ss=${q}&checkin=${ci}&checkout=${co}&group_adults=${S.pax}&no_rooms=1">Booking</a>`);
+  a.push(`<a target=_blank rel=noopener href="https://www.airbnb.com/s/${encodeURIComponent(n)}--USA/homes?checkin=${ci}&checkout=${co}&adults=${S.pax}">Airbnb</a>`)}
+ a.push(`<a target=_blank rel=noopener href="https://www.tripadvisor.com/Search?q=${encodeURIComponent(n)}">Tripadvisor</a>`);
+ return a.join('')}
+function card(o){const p=o.k&&byId[o.k],note=p?p.t:'Your own stop.';
+ const when=o.arr?(o.nt?`${fd(o.arr)} → ${fd(o.dep)} · ${o.nt} night${o.nt>1?'s':''}`:`${fd(o.arr)} · passing through`):'';
+ return `<div class=pp><div class=ph data-w="${esc(p?p.w:'')}"></div><div class=pb><h3>${o.i!=null?o.i+'. ':''}${esc(o.n)}</h3>${p?`<span class="tag ${p.g?'gem':'icon'}">${p.g?'Quiet spot':'Famous spot'}</span> `:''}<small>${when}</small><p>${esc(note)}</p><div class=lk>${links(o)}</div><div class=near data-la="${o.la}" data-lo="${o.lo}"><small>Loading nearby sights…</small></div>
+ <div class=row>${o.u?`<button data-a=rm data-u="${o.u}">Remove from route</button>`:`<button class=pri data-a=add data-k="${esc(o.id||o.k)}">Add to route</button>`}</div></div></div>`}
+const WC={};
+async function wiki(t){if(!t)return null;if(t in WC)return WC[t];WC[t]=fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(t)).then(r=>r.ok?r.json():null).catch(()=>null);return WC[t]}
+async function thumb(t){if(!t)return'';if(IMG[t]!==undefined)return IMG[t];const j=await wiki(t);IMG[t]=j&&j.thumbnail?j.thumbnail.source:'';ls.set(IKEY,IMG);return IMG[t]}
+async function nearby(la,lo){try{const r=await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${la}|${lo}&ggsradius=10000&ggslimit=20&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=200`);const j=await r.json();
+ return Object.values(j.query?.pages||{}).filter(p=>p.thumbnail&&!/^(List|File)/.test(p.title)).sort((a,b)=>a.index-b.index).slice(0,6)}catch(e){return null}}
+map.on('popupopen',async e=>{const el=e.popup.getElement(),ph=el.querySelector('.ph'),nr=el.querySelector('.near');if(!ph)return;
+ const w=ph.dataset.w,[j,near]=await Promise.all([wiki(w),nearby(nr.dataset.la,nr.dataset.lo)]);
+ const img=j&&(j.originalimage&&j.originalimage.width<2600?j.originalimage.source:j.thumbnail?.source);
+ const pick=img?{src:img,href:j.content_urls?.desktop?.page}:near&&near[0]?{src:near[0].thumbnail.source,href:near[0].fullurl}:null;
+ if(pick)ph.innerHTML=`<a target=_blank rel=noopener href="${esc(pick.href||'#')}"><img alt="" src="${esc(pick.src)}"><small>Photo: Wikipedia</small></a>`;
+ nr.innerHTML=near&&near.length?'<small>Nearby, click for more</small>'+near.map(p=>`<a target=_blank rel=noopener href="${esc(p.fullurl)}"><img alt="" loading=lazy src="${esc(p.thumbnail.source)}">${esc(p.title)}</a>`).join(''):'';
+ if(!pick)ph.remove();const pan=()=>e.popup.isOpen()&&e.popup._adjustPan&&e.popup._adjustPan();el.querySelectorAll('img').forEach(i=>i.addEventListener('load',pan,{once:true}));pan()});
+document.addEventListener('click',e=>{const b=e.target.closest('.leaflet-popup [data-a]');if(!b)return;const a=b.dataset.a;
+ if(a==='add')insert(byId[b.dataset.k]?{...byId[b.dataset.k],k:b.dataset.k}:null);
+ if(a==='rm')commit(()=>{S.stops=S.stops.filter(s=>s.u!==b.dataset.u)});
+ if(a==='addc'){const inp=b.closest('.pp').querySelector('input');insert({n:inp.value.trim()||'My stop',la:+b.dataset.la,lo:+b.dataset.lo})}
+ map.closePopup()});
+
+// ---------- insert at cheapest point
+function insert(o){if(!o)return;commit(()=>{const st=S.stops;let best=st.length,bc=1e12;for(let i=1;i<=st.length;i++){const a=st[i-1],b=st[i];if(isEU(a)&&i>1)continue;const c=hav(a,o)+(b&&!isEU(b)?hav(o,b)-hav(a,b):b?0:0);if(c<bc){bc=c;best=i}}
+ const prev=st[best-1],s={u:uid(),k:o.k||null,n:o.n,la:+(+o.la).toFixed(4),lo:+(+o.lo).toFixed(4),nt:1,m:/^(NAN|MVY|BLK)$/.test(o.k||'')?'ferry':hav(prev,o)>1500?'flight':'drive'};st.splice(best,0,s);sel=s.u})}
+
+// custom stop by clicking the map
+let closedAt=0;map.on('popupclose',()=>closedAt=Date.now());
+map.on('click',async e=>{if(Date.now()-closedAt<200)return;const{lat,lng}=e.latlng;
+ const pop=L.popup({maxWidth:320,minWidth:300,autoPanPaddingTopLeft:[20,110]}).setLatLng(e.latlng).setContent(`<div class=pp><div class=pb><h3>New stop here</h3><input placeholder="Name it" maxlength=60 aria-label="Stop name"><div class=row><button class=pri data-a=addc data-la="${lat}" data-lo="${lng}">Add to route</button></div><div class=near data-la="${lat}" data-lo="${lng}"></div></div></div>`).openOn(map);
+ const inp=pop.getElement().querySelector('input');inp.focus();inp.addEventListener('keydown',k=>{if(k.key==='Enter')pop.getElement().querySelector('[data-a=addc]').click()});
+ try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=12&lat=${lat}&lon=${lng}`);const j=await r.json(),a=j.address||{};const n=a.city||a.town||a.village||a.hamlet||a.county||j.name;if(n&&!inp.value)inp.value=n}catch(x){}
+ const near=await nearby(lat,lng),nr=pop.getElement()?.querySelector('.near');if(nr&&near&&near.length){nr.innerHTML='<small>Nearby</small>'+near.map(p=>`<a target=_blank rel=noopener href="${esc(p.fullurl)}"><img alt="" src="${esc(p.thumbnail.source)}">${esc(p.title)}</a>`).join('')}});
+
+// ---------- search
+let st0;$('#q').addEventListener('input',e=>{clearTimeout(st0);const v=e.target.value.trim();if(v.length<2){$('#res').hidden=true;return}st0=setTimeout(()=>search(v),450)});
+async function search(v){const loc=PL.filter(p=>p.r!=='X'&&p.n.toLowerCase().includes(v.toLowerCase())).slice(0,4).map(p=>({n:p.n,d:p.g?'Quiet spot':'Famous spot',la:p.la,lo:p.lo,k:p.id}));
+ let geo=[];try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=us&q=${encodeURIComponent(v)}`);geo=(await r.json()).map(g=>({n:g.display_name.split(',')[0],d:g.display_name.split(',').slice(1,3).join(','),la:+g.lat,lo:+g.lon}))}catch(e){}
+ const all=[...loc,...geo];window._res=all;$('#res').innerHTML=all.length?all.map((r,i)=>`<button data-i=${i}>${esc(r.n)} <small>${esc(r.d)}</small></button>`).join(''):'<button disabled>Nothing found</button>';$('#res').hidden=false}
+$('#res').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const r=window._res[+b.dataset.i];$('#res').hidden=true;$('#q').value='';
+ map.flyTo([r.la,r.lo],10);map.once('moveend',()=>L.popup({maxWidth:320,minWidth:300,autoPanPaddingTopLeft:[20,110]}).setLatLng([r.la,r.lo]).setContent(card(r.k?{...byId[r.k],k:r.k,id:r.k}:{n:r.n,la:r.la,lo:r.lo})).openOn(map))});
+// add-from-search for non-curated results
+document.addEventListener('click',e=>{const b=e.target.closest('.leaflet-popup [data-a=add]');if(b&&!byId[b.dataset.k]){const ll=map._popup?.getLatLng();const h=b.closest('.pp').querySelector('h3').textContent;if(ll)insert({n:h,la:ll.lat,lo:ll.lng})}},true);
+
+// ---------- routing (OSRM, cached)
+const q=[];let pumping=false,rt;
+function want(P){P.legs.forEach(({p,s,m})=>{if(m!=='drive')return;const k=rk(p,s);if(!RC[k]&&!q.some(x=>x.k===k))q.push({k,p,s})});pump()}
+async function pump(){if(pumping)return;pumping=true;
+ while(q.length){const{k,p,s}=q[0];$('#status').textContent=`Loading real road routes… ${q.length} left`;
+  try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${p.lo},${p.la};${s.lo},${s.la}?overview=simplified&geometries=geojson`);
+   if(r.status===429){await new Promise(z=>setTimeout(z,4000));continue}const j=await r.json();
+   RC[k]=j.code==='Ok'?{km:j.routes[0].distance/1000,h:j.routes[0].duration/3600,g:j.routes[0].geometry.coordinates.map(([x,y])=>[+y.toFixed(4),+x.toFixed(4)])}:{fail:1};ls.set(RKEY,RC)}
+  catch(e){$('#status').textContent='Routing service not reachable, showing estimates';q.length=0;break}
+  q.shift();clearTimeout(rt);rt=setTimeout(()=>render(false),250);await new Promise(z=>setTimeout(z,600))}
+ pumping=false;if(!q.length&&$('#status').textContent.startsWith('Loading'))$('#status').textContent=''}
+
+// ---------- side panel
+function renderList(P){let h='';
+ P.out.forEach(({s,L,arr,dep},i)=>{
+  if(L){const long=s.m==='drive'&&L.h>6,p=S.stops[i-1];let x='';
+   if(s.m==='drive')x=`<a target=_blank rel=noopener href="https://www.google.com/maps/dir/?api=1&origin=${p.la},${p.lo}&destination=${s.la},${s.lo}&travelmode=driving">route ↗</a>`;
+   if(s.m==='flight'){const o=nearAP(p),d=nearAP(s),dt=iso(P.out[i-1].dep),pr=fprice(p,s);x=`<span>${o}→${d} ≈ ${eur(pr[0])}–${eur(pr[1])} pp</span> <a target=_blank rel=noopener href="https://www.google.com/travel/flights?q=${encodeURIComponent(`one way flights from ${o} to ${d} on ${dt}`)}">Google Flights ↗</a> <a target=_blank rel=noopener href="https://www.kayak.de/flights/${o}-${d}/${dt}/${S.pax}adults">Kayak ↗</a>`}
+   if(s.m==='ferry')x=`<a target=_blank rel=noopener href="https://www.google.com/search?q=${encodeURIComponent('ferry '+clean(p.n)+' to '+clean(s.n))}">ferry times ↗</a>`;
+   h+=`<li class="leg ${s.m}"><select data-i="${i}" aria-label="How to get to ${esc(s.n)}">${['drive','ferry','flight'].map(m=>`<option${m===s.m?' selected':''}>${m}</option>`).join('')}</select><span>${fk(L.km)} km · ${fh(L.h)}${s.m==='drive'?(L.real?' <span class=real>real route</span>':' (estimate)'):''}</span>${long?'<span class=flag>long day</span>':''} ${x}</li>`}
+  const eu=isEU(s),b=eu?'':busy(arr,dep),p=s.k&&byId[s.k];
+  h+=`<li class="stop${s.u===sel?' on':''}" data-i="${i}"><div class=top><div class=tw><img class=th alt="" data-w="${esc(p?p.w:'')}"><span class="num${eu?' eu':''}">${i}</span></div><div class=nm><b>${esc(s.n)}</b><small>${eu?(i?'Home · '+fd(arr):'Departure · '+fd(arr)):s.nt?fd(arr)+' → '+fd(dep):fd(arr)+' · passing through'}</small></div><div class=ctl><button data-a=up aria-label="Move up">↑</button><button data-a=down aria-label="Move down">↓</button><button data-a=del aria-label="Remove">✕</button></div></div>`+
+   (eu?'':`<div class=nights><button data-a=minus aria-label="One night less">−</button><span>${s.nt} night${s.nt===1?'':'s'}</span><button data-a=plus aria-label="One night more">+</button>${b?`<em class=flag>${b}: book early</em>`:''}</div>`)+
+   (s.u===sel?`<p class=note>${esc(p?p.t:'Your own stop.')}</p><div class=lk>${links({...s,arr,dep})}</div>`:'')+'</li>'});
+ $('#list').innerHTML=h;
+ $('#list').querySelectorAll('img.th').forEach(async im=>{const w=im.dataset.w;const u=await thumb(w);if(u)im.src=u;else im.style.visibility='hidden'})}
+
+function renderStats(P){
+ $('#stats').innerHTML=[[P.days,'days'],[P.nE+' + '+P.nW,'nights east + west'],[fh(P.dh),'at the wheel'],[fk(P.km),'km driven'],[P.fl,'flights']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+ $('#fill').style.width=Math.min(100,P.days/56*100)+'%';
+ $('#btext').textContent=P.days<42?`${P.days} days, ${42-P.days} to spare before 6 weeks`:P.days<=49?`${P.days} days, fits 6–7 weeks`:`${P.days} days, ${P.days-49} over 7 weeks`;
+ $('#start').value=S.start;$('#pax').value=S.pax}
+
+function renderCost(P){const pax=S.pax,R=[];let fl=[0,0];const fdesc=[];
+ P.legs.filter(l=>l.m==='flight').forEach(({p,s})=>{const r=fprice(p,s);fl[0]+=r[0]*pax;fl[1]+=r[1]*pax;fdesc.push(nearAP(p)+'→'+nearAP(s))});
+ let lo=[0,0],ln=0;P.out.forEach(({s})=>{if(isEU(s)||!s.nt)return;const t=TIER[(s.k&&byId[s.k]?.c)||'M'];lo[0]+=t[0]*s.nt;lo[1]+=t[1]*s.nt;ln+=s.nt});
+ const nyc=P.out.filter(o=>o.s.k==='NYC').reduce((a,o)=>a+o.s.nt,0),cd=Math.max(0,P.nE+P.nW-nyc);
+ const car=[cd*55,cd*95],fuel=[P.km*.08,P.km*.12],park=P.out.some(o=>/National_Park|Valley|Canyon/.test(byId[o.s.k]?.w||''))?[230,230]:[0,0],food=[45*pax*P.days,85*pax*P.days];
+ R.push(['Flights',`${fdesc.join(', ')} · ${pax} people, economy, booked months ahead`,fl],['Places to stay',`${ln} nights, one room, mid-range (more in cities, islands and parks)`,lo],['Rental car',`${cd} days, mid-size SUV with insurance (not needed in NYC)`,car],['Fuel',`${fk(P.km)} km at about 9 L/100 km`,fuel],['National park pass','America the Beautiful annual pass for non-residents (new 2026 price, check)',park],['Food & extras',`${P.days} days, ${pax} people`,food]);
+ const T=R.reduce((a,r)=>[a[0]+r[2][0],a[1]+r[2][1]],[0,0]);
+ $('#cost').innerHTML=`<p class=hint>Rough ranges in euro to plan with, not quotes. Click the links in the Route tab for real prices on your dates.</p><table>${R.map(([n,d,v])=>`<tr><td>${n}<small>${esc(d)}</small></td><td>${eur(v[0])}–${eur(v[1])}</td></tr>`).join('')}<tr class=tot><td>Total</td><td>${eur(T[0])}–${eur(T[1])}</td></tr><tr><td>Per person</td><td>${eur(T[0]/pax)}–${eur(T[1]/pax)}</td></tr></table>
+ <h3>Ways to save</h3><p class=hint>Book the transatlantic part as one multi-city ticket. Pick up the West car at LAX and return it there, which avoids one-way fees. Stay in gateway towns (Springdale, Tropic, Torrey, West Yellowstone) instead of in-park lodges. Rooms are cheaper Sunday to Thursday.</p>`}
+
+function renderExp(P){const fl=P.legs.filter(l=>l.m==='flight');
+ const seg=fl.map(({p,s})=>{const o=P.out.find(x=>x.s===p);return`${nearAP(p)}-${nearAP(s)}/${iso(o.dep)}`});
+ const ex=fl.filter(l=>isEU(l.p)||isEU(l.s));
+ $('#flinks').innerHTML=(ex.length===2?`<a class="btn pri" target=_blank rel=noopener href="https://www.kayak.de/flights/${seg.filter((x,i)=>isEU(fl[i].p)||isEU(fl[i].s)).join('/')}/${S.pax}adults">Multi-city ${esc(seg.filter((x,i)=>isEU(fl[i].p)||isEU(fl[i].s)).map(x=>x.split('/')[0]).join(' + '))} on Kayak ↗</a>`:'')+
+  fl.map(({p,s},i)=>`<a class=btn target=_blank rel=noopener href="https://www.google.com/travel/flights?q=${encodeURIComponent(`flights from ${nearAP(p)} to ${nearAP(s)} on ${seg[i].split('/')[1]}`)}">${nearAP(p)}→${nearAP(s)} ↗</a>`).join('');
+ const parts=[];let cur=[];S.stops.forEach((s,i)=>{if(isEU(s))return;if(i&&s.m==='flight'&&cur.length){parts.push(cur);cur=[]}cur.push(s)});if(cur.length)parts.push(cur);
+ const g=[];parts.forEach((pt,pi)=>{for(let i=0;i<pt.length-1;i+=9){const c=pt.slice(i,i+10);if(c.length<2)continue;const o=c[0],d=c[c.length-1],w=c.slice(1,-1).map(x=>x.la+','+x.lo).join('|');
+  g.push(`<a class=btn target=_blank rel=noopener href="https://www.google.com/maps/dir/?api=1&origin=${o.la},${o.lo}&destination=${d.la},${d.lo}${w?'&waypoints='+encodeURIComponent(w):''}&travelmode=driving">${esc(clean(o.n))} → ${esc(clean(d.n))} ↗</a>`)}});
+ $('#glinks').innerHTML=g.join('');$('#ta').value=JSON.stringify(S)}
+
+function render(full){const P=plan();renderStats(P);renderList(P);drawLines(P);if(full!==false)drawMarks(P);renderCost(P);renderExp(P);want(P)}
+
+// ---------- events
+$('#list').addEventListener('click',e=>{const li=e.target.closest('.stop');if(!li)return;const i=+li.dataset.i,a=e.target.closest('button')?.dataset.a,st=S.stops,s=st[i];
+ if(a==='plus')commit(()=>s.nt++);else if(a==='minus')commit(()=>s.nt=Math.max(0,s.nt-1));
+ else if(a==='up'&&i>0)commit(()=>st.splice(i-1,0,st.splice(i,1)[0]));
+ else if(a==='down'&&i<st.length-1)commit(()=>st.splice(i+1,0,st.splice(i,1)[0]));
+ else if(a==='del')commit(()=>st.splice(i,1));
+ else if(!a&&!e.target.closest('a')){sel=s.u===sel?null:s.u;render(true);if(sel&&!isEU(s)){map.flyTo([s.la,s.lo],Math.max(map.getZoom(),9),{duration:.8});map.once('moveend',()=>marks[s.u]?.openPopup())}}});
+$('#list').addEventListener('change',e=>{if(e.target.tagName==='SELECT'){const i=+e.target.dataset.i;commit(()=>S.stops[i].m=e.target.value)}});
+$('#start').addEventListener('change',e=>{if(e.target.value)commit(()=>S.start=e.target.value)});
+$('#pax').addEventListener('change',e=>{const v=Math.max(1,Math.min(9,+e.target.value||2));commit(()=>S.pax=v)});
+$('#undo').addEventListener('click',()=>{if(hist.length){S=JSON.parse(hist.pop());save();render(true)}});
+$('#reset').addEventListener('click',()=>{if(window.confirm('Replace your plan with the original draft? (Undo still works)'))commit(()=>{S=draft()})});
+$('#fgem').addEventListener('change',()=>render(true));$('#fico').addEventListener('change',()=>render(true));
+document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!==b.dataset.t)}));
+function view(v){document.querySelectorAll('#tools [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ let pts=S.stops.filter(s=>v==='X'||(!isEU(s)&&(v==='all'||reg(s)===v))).map(s=>[s.la,s.lo]);if(pts.length<2)pts=PL.filter(p=>p.r===v).map(p=>[p.la,p.lo]);
+ map.flyToBounds(pts,{padding:[60,60],duration:.8})}
+document.querySelectorAll('#tools [data-v]').forEach(b=>b.addEventListener('click',()=>view(b.dataset.v)));
+const dl=(name,txt,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+const x=s=>esc(s);
+$('#kml').addEventListener('click',()=>{const P=plan();const pm=P.out.filter(o=>!isEU(o.s)).map(o=>`<Placemark><name>${o.i}. ${x(o.s.n)}</name><description>${x(o.s.nt?fd(o.arr)+' – '+fd(o.dep)+', '+o.s.nt+' nights':fd(o.arr))}${o.s.k&&byId[o.s.k]?' · '+x(byId[o.s.k].t):''}</description><Point><coordinates>${o.s.lo},${o.s.la}</coordinates></Point></Placemark>`).join('');
+ const ln=P.legs.filter(l=>l.m!=='flight').map(({p,s,L:l,m})=>`<Placemark><name>${x(p.n)} → ${x(s.n)}</name><description>${m}, ${fk(l.km)} km, ${fh(l.h)}</description><styleUrl>#${m}</styleUrl><LineString><tessellate>1</tessellate><coordinates>${(l.g||[[p.la,p.lo],[s.la,s.lo]]).map(([a,b])=>b+','+a).join(' ')}</coordinates></LineString></Placemark>`).join('');
+ dl('usa-roadtrip.kml',`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>USA road trip</name><Style id="drive"><LineStyle><color>ff283fdf</color><width>4</width></LineStyle></Style><Style id="ferry"><LineStyle><color>ff667d0f</color><width>3</width></LineStyle></Style><Folder><name>Stops</name>${pm}</Folder><Folder><name>Route</name>${ln}</Folder></Document></kml>`,'application/vnd.google-earth.kml+xml')});
+$('#gpx').addEventListener('click',()=>{const P=plan();const wp=P.out.filter(o=>!isEU(o.s)).map(o=>`<wpt lat="${o.s.la}" lon="${o.s.lo}"><name>${o.i}. ${x(o.s.n)}</name><desc>${x(fd(o.arr))}</desc></wpt>`).join('');
+ const tr=P.legs.filter(l=>l.m==='drive').map(({p,s,L:l})=>`<trk><name>${x(p.n)} → ${x(s.n)}</name><trkseg>${(l.g||[[p.la,p.lo],[s.la,s.lo]]).map(([a,b])=>`<trkpt lat="${a}" lon="${b}"/>`).join('')}</trkseg></trk>`).join('');
+ dl('usa-roadtrip.gpx',`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="USA road trip planner" xmlns="http://www.topografix.com/GPX/1/1">${wp}${tr}</gpx>`,'application/gpx+xml')});
+$('#tacopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#ta').value);$('#tamsg').textContent='Copied'}catch(e){$('#ta').select();$('#tamsg').textContent='Press Ctrl+C'}});
+$('#taload').addEventListener('click',()=>{try{const d=JSON.parse($('#ta').value);if(!Array.isArray(d.stops))throw 0;commit(()=>{S=d;S.pax=S.pax||2});$('#tamsg').textContent='Loaded'}catch(e){$('#tamsg').textContent='That is not a saved plan'}});
+
+render(true);view('all');
+}
+</script>
+</body></html>
